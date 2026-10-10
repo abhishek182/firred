@@ -1,42 +1,39 @@
 # Firred 🚀🔥
 
-> **Personal Financial Independence & Early Decumulation Cockpit for macOS**
+> **Personal Financial Independence, Cross-Border Decumulation & Safe Withdrawal Cockpit for macOS**
 
-Firred is a native macOS application engineered specifically for early retirees (FIRE) who need to track, monitor, and safeguard their finances over multi-decade horizons (40–60+ years).
+Firred is a native macOS application engineered specifically for early retirees (FIRE) who need to track, monitor, and safeguard their finances over multi-decade horizons (40–60+ years) across **multiple countries and currencies**.
 
 ---
 
 ## 🎯 Purpose & Why Firred Exists
 
-Standard personal finance tools (Mint, Monarch, YNAB, Empower) are built for the **accumulation phase**—tracking paychecks, paying down student debt, and saving for a traditional 30-year retirement at 65.
-
-Once you achieve early retirement at **age 37**, the dynamics completely change:
-- **Your income from employment drops to zero.**
-- You must carefully manage **decumulation** across multiple asset classes and accounts.
-- **Sequence of Returns Risk (SRR)** in the first 5–10 years can make or break your 50+ year plan.
-- You need continuous, unambiguous answers to two questions:
-  1. *"Am I spending or withdrawing too much right now?"*
-  2. *"Which account should I withdraw from next to preserve capital and optimize taxes?"*
-
-Firred gives you the cockpit, guardrails, and stress-testing simulations you need to live peacefully off your assets.
+Standard personal finance tools (Mint, Monarch, YNAB, Empower) fail early retirees with global assets:
+1. They are built for the **accumulation phase** (saving salary, tracking debt, micro-budgeting) rather than **decumulation** and capital preservation.
+2. They do not handle **cross-border assets** natively (e.g. US 401(k)/IRAs alongside Indian Direct Mutual Funds via AMFI, PPF, EPF, NPS, or European UCITS ETFs).
+3. They assume a traditional 30-year retirement at 65. When retiring early at **age 37**, your horizon is **50–60+ years**, requiring dynamic guardrails (Guyton-Klinger) to survive Sequence of Returns Risk (SRR).
+4. They demand cloud credentials (Plaid/Yodlee). Firred is **100% local-first and privacy-preserving**.
 
 ---
 
 ## 🧭 Key Capabilities
 
-- **📊 The FIRE Cockpit**: Real-time net worth tracking, current withdrawal rate thermometer, and cash cushion runway meter.
-- **🏦 Multi-Source Asset Aggregator**: Track taxable brokerages, tax-advantaged retirement accounts, cash equivalents, real estate, and alternative assets.
-- **💸 Decumulation Ledger**: Source-attributed withdrawal tracking (know exactly where every dollar was pulled from).
-- **🛡️ "Am I Spending Too Much?" Guardrail Sentinel**: Dynamic Safe Withdrawal Rates (SWR) with Guyton-Klinger capital preservation guardrails.
-- **🎲 50-Year Monte Carlo & Crisis Simulator**: 10,000-run stochastic simulation and historical crisis backtests (1929 Crash, 1970s Stagflation, 2000 Dot-com, 2008 GFC).
+- **📊 The FIRE Cockpit**: Real-time global net worth, Safe Withdrawal Rate (SWR) gauge, and cash cushion runway meter.
+- **🌍 Multi-Jurisdiction & Cross-Border Engine**:
+  - Configure **Home Country & Base Currency** (e.g., India / INR or US / USD).
+  - Track foreign assets with automated FX translation and differential inflation weighting.
+  - Native instrument support for **US** (NYSE/NASDAQ tickers, 401k, Traditional/Roth IRA, T-Bills) and **India** (AMFI NAV scheme codes for Mutual Funds, PPF, EPF, NPS, SGB, NSE/BSE) plus **Global** (UCITS ETFs, offshore cash).
+- **💸 Decumulation Ledger**: Source-attributed withdrawal tracking (know exactly which account in which country was tapped).
+- **🛡️ "Am I Spending Too Much?" Guardrail Sentinel**: Dynamic Safe Withdrawal Rates with Guyton-Klinger capital preservation guardrails.
+- **🎲 50-Year Monte Carlo & Crisis Simulator**: 10,000-run stochastic simulation and historical crisis backtests (1929 Crash, 1973 Stagflation, 2000 Dot-com, 2008 GFC).
+- **🤖 On-Device Gemma AI Copilot**: Integrates Google Gemma running **100% locally on Apple Silicon** via MLX / Core ML for private, offline decumulation advice, tax-smart withdrawal sequencing, and macro stress interpretation. Zero cloud transmission.
 - **🗺️ Age 37–95 Longevity Milestones**: Multi-decade timeline mapping future cashflow shifts (pension start, healthcare reserve step-ups, etc.).
-- **🔒 100% Local-First & Private**: No cloud sync required, zero telemetry, zero credential sharing. Your financial life stays on your Mac.
 
 ---
 
 ## 📖 Documentation
 
-- **[System Architecture & Design Document](docs/DESIGN_DOC.md)**: Comprehensive architectural blueprint, financial formulas, data models, and UI wireframes.
+- **[System Architecture & Design Document](docs/DESIGN_DOC.md)**: Comprehensive architectural blueprint, financial formulas, country instrument schemas, UI wireframes, and Gemma AI integration details.
 
 ---
 
@@ -45,7 +42,8 @@ Firred gives you the cockpit, guardrails, and stress-testing simulations you nee
 - **Platform**: macOS 14+ (Sonoma) / macOS 15+ (Sequoia)
 - **Language**: Swift 6.4 (Strict Concurrency)
 - **UI Framework**: SwiftUI + Swift Charts
-- **Data Layer**: SwiftData (Local SQLite store)
+- **Data Layer**: SwiftData (Local encrypted SQLite store)
+- **Local AI**: Google Gemma 2 (2B / 9B) via Apple Silicon MLX / Core ML
 - **Architecture**: Clean Architecture / MVVM with pure-Swift calculation engine (`FirredCore`)
 
 ---
