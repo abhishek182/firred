@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Firred — macOS App UI Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&family=SF+Pro+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      user-select: none;
+    }
+    .masked {
+      filter: blur(8px);
+      transition: filter 0.2s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 p-4 md:p-6 min-h-screen flex items-center justify-center">
+
+  <!-- macOS Window Frame -->
+  <div class="w-full max-w-7xl bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl flex flex-col h-[850px]">
+    
+    <!-- macOS Unified Titlebar / Toolbar -->
+    <header class="h-13 bg-slate-900/95 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-4">
+        <!-- Traffic Lights -->
+        <div class="flex items-center space-x-2">
+          <div class="w-3 h-3 rounded-full bg-rose-500 hover:opacity-80 transition cursor-pointer"></div>
+          <div class="w-3 h-3 rounded-full bg-amber-500 hover:opacity-80 transition cursor-pointer"></div>
+          <div class="w-3 h-3 rounded-full bg-emerald-500 hover:opacity-80 transition cursor-pointer"></div>
+        </div>
+        
+        <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+        
+        <!-- App Title & Identity -->
+        <div class="flex items-center space-x-2">
+          <span class="text-base font-semibold tracking-tight text-slate-100">Firred</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 font-medium border border-indigo-500/30">Early Decumulation Cockpit</span>
+        </div>
+      </div>
+
+      <!-- Center Status Pill -->
+      <div class="hidden md:flex items-center space-x-3 px-3 py-1 rounded-lg bg-slate-800/60 border border-slate-700/50 text-xs">
+        <span class="flex h-2 w-2 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+        <span class="text-slate-300 font-medium">SWR: <strong class="text-emerald-400">3.14%</strong> (Corridor: Safe)</span>
+        <span class="text-slate-500">•</span>
+        <span class="text-slate-300 font-medium">Runway: <strong class="text-emerald-400">34 Mos</strong></span>
+      </div>
+
+      <!-- Right Toolbar Controls -->
+      <div class="flex items-center space-x-3 text-xs">
+        <!-- Currency Switcher -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
+          <button id="btn-inr" onclick="setCurrency('INR')" class="px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm">
+            ₹ INR (Base)
+          </button>
+          <button id="btn-usd" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white">
+            $ USD
+          </button>
+        </div>
+
+        <!-- Privacy Mask Toggle -->
+        <button onclick="togglePrivacy()" id="privacy-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          <span id="privacy-label">Mask Values</span>
+        </button>
+
+        <!-- Log Withdrawal CTA -->
+        <button class="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white shadow-sm transition">
+          <span>+ Log Withdrawal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Pane NavigationSplitView Body -->
+    <div class="flex-1 flex overflow-hidden">
+      
+      <!-- Pane 1: macOS Sidebar -->
+      <aside class="w-60 bg-slate-950/60 border-r border-slate-800/80 p-3 flex flex-col justify-between shrink-0">
+        <div class="space-y-6">
+          <div>
+            <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Fiduciary Cockpit</div>
+            <nav class="space-y-1">
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium bg-indigo-600/20 text-indigo-300 border border-indigo-500/30">
+                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span>The Cockpit</span>
+              </button>
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                <span>Accounts & Net Worth</span>
+              </button>
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Withdrawals & Burn</span>
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <div class="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Protection & Modeling</div>
+            <nav class="space-y-1">
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <span>Guardrail Sentinel</span>
+              </button>
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                <span>50-Year Simulations</span>
+              </button>
+              <button class="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Age 37–95 Milestones</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <!-- User Profile Badge -->
+        <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-xs text-white">AG</div>
+          <div class="overflow-hidden">
+            <div class="text-xs font-semibold text-slate-200 truncate">Abhishek</div>
+            <div class="text-[11px] text-slate-400 truncate">FIRE @ Age 37 • 55y Horizon</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Pane 2: Primary Content Area (The Cockpit) -->
+      <main class="flex-1 overflow-y-auto p-6 space-y-6">
+        
+        <!-- Hero Net Worth Banner -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800/80 via-slate-850 to-slate-900 p-6 border border-slate-700/60 shadow-lg">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center space-x-2 text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <span>Total Global Net Worth</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-semibold">Decumulation Phase</span>
+              </div>
+              <div class="text-3xl md:text-4xl font-bold tracking-tight text-white mt-1 financial-val" id="net-worth-display">
+                ₹24,50,00,000
+              </div>
+              <div class="text-xs text-slate-400 mt-1 flex items-center space-x-2">
+                <span class="text-emerald-400 font-semibold flex items-center">
+                  <svg class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                  +₹1,18,50,000 (+5.1% YTD)
+                </span>
+                <span>•</span>
+                <span id="alt-currency-val" class="text-slate-400">Equivalent: $2,934,000 USD</span>
+              </div>
+            </div>
+
+            <!-- Quick Stats Pills -->
+            <div class="flex items-center gap-3">
+              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
+                <div class="text-[11px] text-slate-400">Liquid FIRE Assets</div>
+                <div class="text-sm font-semibold text-slate-100 financial-val" id="liquid-nw-display">₹21,80,00,000</div>
+                <div class="text-[10px] text-indigo-400">89.0% Liquidity</div>
+              </div>
+              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
+                <div class="text-[11px] text-slate-400">Locked / Illiquid</div>
+                <div class="text-sm font-semibold text-slate-100 financial-val" id="locked-nw-display">₹2,70,00,000</div>
+                <div class="text-[10px] text-slate-400">PPF & NPS Tier 1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Essential FIRE Vitals Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          
+          <!-- Vital 1: Current Withdrawal Rate Gauge -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Annualized Withdrawal Rate</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-medium">Safe Corridor</span>
+            </div>
+            <div class="my-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-3xl font-bold text-emerald-400">3.14%</span>
+                <span class="text-xs text-slate-400 ml-1">/ 3.25% Target</span>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">Safe Annual Cap</div>
+                <div class="text-xs font-semibold text-slate-200 financial-val" id="safe-cap-display">₹70,85,000/yr</div>
+              </div>
+            </div>
+            <!-- Progress Bar / Corridor Visualizer -->
+            <div class="space-y-1.5">
+              <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+                <div class="bg-emerald-500 h-full rounded-l-full" style="width: 78%"></div>
+                <div class="bg-amber-500 h-full" style="width: 12%"></div>
+                <div class="bg-rose-500 h-full rounded-r-full" style="width: 10%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                <span>2.60% (Lower)</span>
+                <span class="text-emerald-400 font-bold">▲ Current (3.14%)</span>
+                <span>3.90% (Upper Guardrail)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vital 2: Cash Cushion Runway -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Cash Cushion Runway</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-medium">Target: 36 Mos</span>
+            </div>
+            <div class="my-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-3xl font-bold text-emerald-400">34.2</span>
+                <span class="text-xs text-slate-400 ml-1">Months</span>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">Bucket 1 Liquid Cash</div>
+                <div class="text-xs font-semibold text-slate-200 financial-val" id="cash-buffer-display">₹1,85,00,000</div>
+              </div>
+            </div>
+            <!-- Battery Indicator -->
+            <div class="space-y-1.5">
+              <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 flex items-center">
+                <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all" style="width: 95%"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>95% of 3-Year Bear Market Buffer</span>
+                <span class="text-emerald-400">Zero forced selling</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vital 3: 2026 Spending Burn Pace -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Year-to-Date Burn Rate</span>
+              <span class="text-[11px] text-slate-400">Month 10 of 12</span>
+            </div>
+            <div class="my-3 flex items-baseline justify-between">
+              <div>
+                <span class="text-3xl font-bold text-slate-100 financial-val" id="ytd-burn-display">₹54,20,000</span>
+                <span class="text-xs text-slate-400 ml-1">withdrawn</span>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">Remaining Cushion</div>
+                <div class="text-xs font-semibold text-emerald-400 financial-val" id="remaining-cushion-display">₹16,65,000</div>
+              </div>
+            </div>
+            <!-- Pacing Status -->
+            <div class="flex items-center space-x-2 text-[11px] text-slate-300">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              <span>Pacing 4.2% below annual maximum safe cap.</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Cross-Border Asset Allocations & Recent Withdrawals -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          
+          <!-- Asset Distribution by Country & Class -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-slate-200">Global Asset Allocation (US vs. India)</h3>
+              <span class="text-xs text-indigo-400 font-medium">Rebalanced Q3</span>
+            </div>
+            
+            <div class="space-y-3">
+              <!-- US Equities -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300 flex items-center gap-1.5">🇺🇸 US Equities (VTI, QQQ, Brokerage & Roth)</span>
+                  <span class="font-semibold text-slate-200">48.5% • <span class="financial-val" id="alloc-us">$1,423,000</span></span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-blue-500 h-full rounded-full" style="width: 48.5%"></div>
+                </div>
+              </div>
+
+              <!-- Indian Direct MFs -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300 flex items-center gap-1.5">🇮🇳 India Direct Mutual Funds (AMFI Navs)</span>
+                  <span class="font-semibold text-slate-200">31.0% • <span class="financial-val" id="alloc-in-mf">₹7,59,50,000</span></span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-orange-500 h-full rounded-full" style="width: 31.0%"></div>
+                </div>
+              </div>
+
+              <!-- Indian Sovereign & Debt -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300 flex items-center gap-1.5">🇮🇳 Sovereign Debt (PPF 15y, EPF, SGB Gold)</span>
+                  <span class="font-semibold text-slate-200">12.5% • <span class="financial-val" id="alloc-in-sov">₹3,06,25,000</span></span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-amber-500 h-full rounded-full" style="width: 12.5%"></div>
+                </div>
+              </div>
+
+              <!-- Bucket 1 Cash & T-Bills -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300 flex items-center gap-1.5">🌐 Cash & T-Bills (Bucket 1 Runway Buffer)</span>
+                  <span class="font-semibold text-slate-200">8.0% • <span class="financial-val" id="alloc-cash">₹1,96,00,000</span></span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div class="bg-emerald-500 h-full rounded-full" style="width: 8.0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Decumulation Ledger -->
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-slate-200">Recent Withdrawal Ledger</h3>
+              <a href="#" class="text-xs text-indigo-400 hover:text-indigo-300">View Full Ledger →</a>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold">
+                    T+0
+                  </div>
+                  <div>
+                    <div class="text-xs font-medium text-slate-200">SBI Liquid Fund (Redemption)</div>
+                    <div class="text-[11px] text-slate-400">Oct 01, 2026 • Essential Living Baseline</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-semibold text-rose-400 financial-val" id="w1">-₹2,50,000</div>
+                  <div class="text-[10px] text-slate-500">Tax-Optimal Cash</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center justify-center text-xs font-bold">
+                    🇺🇸
+                  </div>
+                  <div>
+                    <div class="text-xs font-medium text-slate-200">Schwab Taxable (Dividend Payout)</div>
+                    <div class="text-[11px] text-slate-400">Sep 15, 2026 • Travel & Discretionary</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-semibold text-rose-400 financial-val" id="w2">-$1,800</div>
+                  <div class="text-[10px] text-slate-500">₹1,50,300 equiv</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xs font-bold">
+                    T+0
+                  </div>
+                  <div>
+                    <div class="text-xs font-medium text-slate-200">SBI Liquid Fund (Redemption)</div>
+                    <div class="text-[11px] text-slate-400">Sep 01, 2026 • Essential Living Baseline</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-semibold text-rose-400 financial-val" id="w3">-₹2,50,000</div>
+                  <div class="text-[10px] text-slate-500">No Equities Sold</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+
+      <!-- Pane 3: On-Device Gemma AI Copilot Inspector -->
+      <aside class="w-80 bg-slate-950/70 border-l border-slate-800/80 p-4 flex flex-col justify-between shrink-0">
+        <div class="space-y-4">
+          
+          <!-- Gemma Header -->
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div class="flex items-center space-x-2">
+              <div class="w-6 h-6 rounded-lg bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-white shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              </div>
+              <div>
+                <span class="text-xs font-bold text-slate-100">Gemma 2 Copilot</span>
+                <span class="block text-[10px] text-emerald-400 font-medium">● Local Apple Silicon (Air-Gapped)</span>
+              </div>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">2B IT</span>
+          </div>
+
+          <!-- Insight Card 1: Fiduciary Decumulation Strategy -->
+          <div class="p-3.5 rounded-xl bg-indigo-950/30 border border-indigo-800/40 space-y-2">
+            <div class="flex items-center space-x-1.5 text-indigo-300 text-xs font-semibold">
+              <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Optimal Q4 Decumulation Plan</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Your Current Withdrawal Rate is <strong class="text-emerald-400">3.14%</strong>, well below the Guyton-Klinger 3.90% preservation line. 
+              <br><br>
+              <strong>Recommendation:</strong> For your upcoming November expenses, pull <strong class="text-slate-100">₹2.5L</strong> from your Indian High-Yield Cash reserve. S&amp;P 500 valuations are elevated, so allow US brokerages to compound without repatriation drag.
+            </p>
+          </div>
+
+          <!-- Insight Card 2: Sequence of Returns Risk (SRR) Health -->
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+            <div class="text-xs font-semibold text-slate-300">Sequence Risk Defense</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Your 34-month cash cushion shields you from having to liquidate equities if a 2008-style 40% downturn occurs today. Your portfolio has a <strong class="text-emerald-400">97.8%</strong> 55-year survival probability.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Gemma Prompt Input -->
+        <div class="pt-3 border-t border-slate-800">
+          <div class="relative">
+            <input type="text" placeholder="Ask Gemma about withdrawals..." class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 pr-8">
+            <button class="absolute right-2 top-2 text-slate-400 hover:text-indigo-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            </button>
+          </div>
+          <div class="text-[10px] text-slate-500 text-center mt-1.5">Zero data transmitted • 100% On-Device Neural Engine</div>
+        </div>
+
+      </aside>
+
+    </div>
+
+  </div>
+
+  <script>
+    let isMasked = false;
+    let currentCurrency = 'INR';
+
+    function togglePrivacy() {
+      isMasked = !isMasked;
+      const elements = document.querySelectorAll('.financial-val');
+      elements.forEach(el => {
+        if (isMasked) {
+          el.classList.add('masked');
+        } else {
+          el.classList.remove('masked');
+        }
+      });
+      document.getElementById('privacy-label').innerText = isMasked ? 'Reveal Values' : 'Mask Values';
+    }
+
+    function setCurrency(curr) {
+      currentCurrency = curr;
+      const btnInr = document.getElementById('btn-inr');
+      const btnUsd = document.getElementById('btn-usd');
+      const nwDisplay = document.getElementById('net-worth-display');
+      const altDisplay = document.getElementById('alt-currency-val');
+      const safeCapDisplay = document.getElementById('safe-cap-display');
+      const cashBufferDisplay = document.getElementById('cash-buffer-display');
+      const ytdBurnDisplay = document.getElementById('ytd-burn-display');
+
+      if (curr === 'INR') {
+        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
+        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        nwDisplay.innerText = '₹24,50,00,000';
+        altDisplay.innerText = 'Equivalent: $2,934,000 USD';
+        safeCapDisplay.innerText = '₹70,85,000/yr';
+        cashBufferDisplay.innerText = '₹1,85,00,000';
+        ytdBurnDisplay.innerText = '₹54,20,000';
+      } else {
+        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
+        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        nwDisplay.innerText = '$2,934,000';
+        altDisplay.innerText = 'Equivalent: ₹24,50,00,000 INR';
+        safeCapDisplay.innerText = '$84,850/yr';
+        cashBufferDisplay.innerText = '$221,550';
+        ytdBurnDisplay.innerText = '$64,910';
+      }
+    }
+  </script>
+</body>
+</html>
