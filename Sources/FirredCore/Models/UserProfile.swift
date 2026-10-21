@@ -12,6 +12,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
     public var lowerGuardrailPercent: Double
     public var cashCushionTargetMonths: Int
     public var homeCountryInflationPercent: Double
+    public var monthlyBaselineExpenseNative: Decimal
+    public var activeJurisdictions: [CountryJurisdiction]
+    public var hasCompletedOnboarding: Bool
     public var isGemmaAIEnabled: Bool
     public var gemmaModelVariant: String
 
@@ -21,6 +24,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
         lifeExpectancyAge: Int = 95,
         homeCountry: CountryJurisdiction = .india,
         baseCurrency: CurrencyCode = .inr,
+        monthlyBaselineExpenseNative: Decimal = 150_000,
+        activeJurisdictions: [CountryJurisdiction] = [.india, .unitedStates],
+        hasCompletedOnboarding: Bool = false,
         targetSWRPercent: Double = 3.25,
         upperGuardrailPercent: Double = 3.90,
         lowerGuardrailPercent: Double = 2.60,
@@ -34,6 +40,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.lifeExpectancyAge = lifeExpectancyAge
         self.homeCountry = homeCountry
         self.baseCurrency = baseCurrency
+        self.monthlyBaselineExpenseNative = monthlyBaselineExpenseNative
+        self.activeJurisdictions = activeJurisdictions
+        self.hasCompletedOnboarding = hasCompletedOnboarding
         self.targetSWRPercent = targetSWRPercent
         self.upperGuardrailPercent = upperGuardrailPercent
         self.lowerGuardrailPercent = lowerGuardrailPercent
