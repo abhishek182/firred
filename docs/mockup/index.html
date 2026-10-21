@@ -88,66 +88,68 @@
   <div class="w-full max-w-7xl bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl flex flex-col h-[850px]">
     
     <!-- macOS Unified Titlebar / Toolbar -->
-    <header class="h-13 bg-slate-900/95 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0">
-      <div class="flex items-center space-x-4">
+    <header class="h-14 bg-slate-900/95 border-b border-slate-800/80 px-4 sm:px-5 flex items-center justify-between shrink-0 relative">
+      <div class="flex items-center space-x-3 shrink-0">
         <!-- Traffic Lights -->
-        <div class="flex items-center space-x-2">
+        <div class="flex items-center space-x-2 mr-1">
           <div class="w-3 h-3 rounded-full bg-rose-500 hover:opacity-80 transition cursor-pointer"></div>
           <div class="w-3 h-3 rounded-full bg-amber-500 hover:opacity-80 transition cursor-pointer"></div>
           <div class="w-3 h-3 rounded-full bg-emerald-500 hover:opacity-80 transition cursor-pointer"></div>
         </div>
         
-        <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+        <div class="h-4 w-[1px] bg-slate-700/60 mx-1"></div>
         
         <!-- App Title & Identity -->
         <div class="flex items-center space-x-2">
-          <span class="text-base font-semibold tracking-tight text-slate-100">Firred</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 font-medium border border-indigo-500/30">Early Decumulation Cockpit</span>
+          <span class="text-sm font-bold tracking-tight text-slate-100">Firred</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 font-medium border border-indigo-500/25">Decumulation Cockpit</span>
         </div>
       </div>
 
       <!-- Center Status Pill -->
-      <div class="hidden md:flex items-center space-x-3 px-3 py-1 rounded-lg bg-slate-800/60 border border-slate-700/50 text-xs">
-        <span class="flex h-2 w-2 relative">
+      <div class="hidden xl:flex items-center space-x-2.5 px-3 py-1 rounded-full bg-slate-800/60 border border-slate-700/50 text-xs">
+        <span class="flex h-1.5 w-1.5 relative">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
         </span>
-        <span class="text-slate-300 font-medium">SWR: <strong class="text-emerald-400">3.14%</strong> (Corridor: Safe)</span>
-        <span class="text-slate-500">•</span>
-        <span class="text-slate-300 font-medium">Runway: <strong class="text-emerald-400">34 Mos</strong></span>
+        <span class="text-slate-300 font-medium text-[11px]">SWR: <strong class="text-emerald-400 font-mono">3.14%</strong> (Safe Corridor)</span>
+        <span class="text-slate-600">•</span>
+        <span class="text-slate-300 font-medium text-[11px]">Runway: <strong class="text-emerald-400 font-mono">34 Mos</strong></span>
       </div>
 
-      <!-- Right Toolbar Controls -->
-      <div class="flex items-center space-x-3 text-xs">
-        <!-- Currency Switcher -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
-          <button id="btn-inr" onclick="setCurrency('INR')" class="px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm">
-            ₹ INR (Base)
+      <!-- Right Toolbar Controls Grouped Elegantly -->
+      <div class="flex items-center space-x-2 text-xs">
+        <!-- Segmented Currency Switcher -->
+        <div class="flex items-center bg-slate-800/90 rounded-lg p-0.5 border border-slate-700/70 h-8">
+          <button id="btn-inr" onclick="setCurrency('INR')" class="h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center">
+            ₹ INR
           </button>
-          <button id="btn-usd" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white">
+          <button id="btn-usd" onclick="setCurrency('USD')" class="h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center">
             $ USD
           </button>
         </div>
 
-        <!-- Privacy Mask Toggle -->
-        <button onclick="togglePrivacy()" id="privacy-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300">
+        <div class="h-4 w-[1px] bg-slate-800/80 mx-0.5"></div>
+
+        <!-- Quick Toggles (Mask & Theme) -->
+        <button onclick="togglePrivacy()" id="privacy-btn" class="h-8 px-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 transition text-slate-300 flex items-center space-x-1.5 text-xs" title="Mask / Reveal Financial Values">
           <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-          <span id="privacy-label">Mask Values</span>
+          <span id="privacy-label" class="hidden sm:inline">Mask</span>
         </button>
 
-        <!-- Appearance / Theme Toggle (System / Light / Dark) -->
-        <button onclick="cycleTheme()" id="theme-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300" title="Toggle Appearance: System / Light / Dark">
+        <button onclick="cycleTheme()" id="theme-btn" class="h-8 px-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 transition text-slate-300 flex items-center space-x-1.5 text-xs" title="Toggle Appearance: System / Light / Dark">
           <span id="theme-icon">🌓</span>
-          <span id="theme-label">System</span>
+          <span id="theme-label" class="hidden sm:inline">System</span>
         </button>
 
-        <!-- Setup Wizard Demo CTA -->
-        <button onclick="openOnboardingModal()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium text-white shadow-sm transition">
+        <div class="h-4 w-[1px] bg-slate-800/80 mx-0.5"></div>
+
+        <!-- Action CTAs -->
+        <button onclick="openOnboardingModal()" class="h-8 px-3 rounded-lg bg-indigo-600/90 hover:bg-indigo-600 text-white font-medium text-xs shadow-sm transition flex items-center space-x-1">
           <span>✨ Setup Wizard</span>
         </button>
 
-        <!-- Log Withdrawal CTA -->
-        <button class="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white shadow-sm transition">
+        <button class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white shadow-sm transition flex items-center space-x-1">
           <span>+ Log Withdrawal</span>
         </button>
       </div>
@@ -207,47 +209,67 @@
       </aside>
 
       <!-- Pane 2: Primary Content Area (The Cockpit) -->
-      <main class="flex-1 overflow-y-auto p-6 space-y-6">
+      <main class="flex-1 overflow-y-auto p-5 space-y-4">
         
-        <!-- Hero Net Worth Banner -->
-        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800/80 via-slate-850 to-slate-900 p-6 border border-slate-700/60 shadow-lg">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center space-x-2 text-xs font-medium text-slate-400 uppercase tracking-wider">
-                <span>Total Global Net Worth</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-semibold">Decumulation Phase</span>
+        <!-- Top Executive Net Worth & Liquidity Deck (Aligned Bento Card) -->
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-5 shadow-sm">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            
+            <!-- Column 1 (Span 7): Global Net Worth Anchor -->
+            <div class="lg:col-span-7 space-y-2">
+              <div class="flex items-center space-x-2">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Global Net Worth</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] border border-emerald-500/25 font-semibold">Decumulation Phase</span>
               </div>
-              <div class="text-3xl md:text-4xl font-bold tracking-tight text-white mt-1 financial-val" id="net-worth-display">
-                ₹24,50,00,000
-              </div>
-              <div class="text-xs text-slate-400 mt-1 flex items-center space-x-2">
-                <span class="text-emerald-400 font-semibold flex items-center">
+              <div class="flex items-baseline space-x-3">
+                <div class="text-3xl lg:text-4xl font-extrabold text-slate-100 font-mono tracking-tight financial-val" id="net-worth-display">
+                  ₹24,50,00,000
+                </div>
+                <div class="text-xs text-emerald-400 font-semibold font-mono flex items-center">
                   <svg class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
                   +₹1,18,50,000 (+5.1% YTD)
-                </span>
-                <span>•</span>
-                <span id="alt-currency-val" class="text-slate-400">Equivalent: $2,934,000 USD</span>
+                </div>
+              </div>
+              <div class="text-xs text-slate-400 flex items-center space-x-2">
+                <span id="alt-currency-val" class="font-mono">Equivalent: $2,934,000 USD</span>
+                <span class="text-slate-600">•</span>
+                <span>Base Currency: <strong>Indian Rupee (₹ INR)</strong></span>
               </div>
             </div>
 
-            <!-- Quick Stats Pills -->
-            <div class="flex items-center gap-3">
-              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
-                <div class="text-[11px] text-slate-400">Liquid FIRE Assets</div>
-                <div class="text-sm font-semibold text-slate-100 financial-val" id="liquid-nw-display">₹21,80,00,000</div>
-                <div class="text-[10px] text-indigo-400">89.0% Liquidity</div>
+            <!-- Column 2 (Span 5): Stratified Liquidity Profile (Aligned Bento Box) -->
+            <div class="lg:col-span-5 p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-300">Stratified Liquidity Profile</span>
+                <span class="text-indigo-400 font-semibold font-mono">89% Liquid for FIRE</span>
               </div>
-              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
-                <div class="text-[11px] text-slate-400">Locked / Illiquid</div>
-                <div class="text-sm font-semibold text-slate-100 financial-val" id="locked-nw-display">₹2,70,00,000</div>
-                <div class="text-[10px] text-slate-400">PPF & NPS Tier 1</div>
+              
+              <!-- Two Balanced Sub-Metrics -->
+              <div class="grid grid-cols-2 gap-3 pt-0.5">
+                <div class="space-y-0.5">
+                  <div class="text-[10px] text-slate-400">Liquid (Tiers 0 & 1)</div>
+                  <div class="text-sm font-bold text-slate-100 font-mono financial-val" id="liquid-nw-display">₹21,80,00,000</div>
+                  <div class="text-[10px] text-emerald-400 font-medium">Instantly realizable</div>
+                </div>
+                <div class="space-y-0.5 border-l border-slate-800 pl-3">
+                  <div class="text-[10px] text-slate-400">Locked (Tiers 2 & 3)</div>
+                  <div class="text-sm font-bold text-slate-100 font-mono financial-val" id="locked-nw-display">₹2,70,00,000</div>
+                  <div class="text-[10px] text-amber-400 font-medium">PPF & NPS Tier 1</div>
+                </div>
+              </div>
+
+              <!-- Proportional Liquidity Segment Bar -->
+              <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden flex">
+                <div class="bg-indigo-500 h-full" style="width: 89%" title="89% Liquid Assets"></div>
+                <div class="bg-amber-500 h-full" style="width: 11%" title="11% Locked Sovereign Assets"></div>
               </div>
             </div>
+
           </div>
         </div>
 
-        <!-- 3 Essential FIRE Vitals Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 3 Essential FIRE Vitals Cards (Aligned 3-Column Grid) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           
           <!-- Vital 1: Current Withdrawal Rate Gauge -->
           <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
@@ -334,7 +356,7 @@
         </div>
 
         <!-- Cross-Border Asset Allocations & Recent Withdrawals -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           
           <!-- Asset Distribution by Country & Class -->
           <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-4">
@@ -953,16 +975,16 @@
       const ytdBurnDisplay = document.getElementById('ytd-burn-display');
 
       if (curr === 'INR') {
-        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
-        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        btnInr.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center';
+        btnUsd.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center';
         nwDisplay.innerText = '₹24,50,00,000';
         altDisplay.innerText = 'Equivalent: $2,934,000 USD';
         safeCapDisplay.innerText = '₹70,85,000/yr';
         cashBufferDisplay.innerText = '₹1,85,00,000';
         ytdBurnDisplay.innerText = '₹54,20,000';
       } else {
-        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
-        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        btnUsd.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center';
+        btnInr.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center';
         nwDisplay.innerText = '$2,934,000';
         altDisplay.innerText = 'Equivalent: ₹24,50,00,000 INR';
         safeCapDisplay.innerText = '$84,850/yr';
