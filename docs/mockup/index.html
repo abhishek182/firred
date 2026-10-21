@@ -14,6 +14,72 @@
       filter: blur(8px);
       transition: filter 0.2s ease;
     }
+
+    /* Light Theme Overrides (macOS Sequoia Light Appearance) */
+    body.theme-light {
+      background-color: #eef2f6 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light .bg-slate-950 {
+      background-color: #f8fafc !important;
+    }
+    body.theme-light .bg-slate-950\/60,
+    body.theme-light .bg-slate-950\/50,
+    body.theme-light .bg-slate-950\/40,
+    body.theme-light .bg-slate-950\/30 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .bg-slate-900,
+    body.theme-light .bg-slate-900\/95,
+    body.theme-light .bg-slate-900\/90,
+    body.theme-light .bg-slate-900\/80,
+    body.theme-light .bg-slate-900\/60 {
+      background-color: #ffffff !important;
+    }
+    body.theme-light .bg-slate-800,
+    body.theme-light .bg-slate-800\/60,
+    body.theme-light .bg-slate-800\/50 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .border-slate-800,
+    body.theme-light .border-slate-800\/80,
+    body.theme-light .border-slate-800\/60,
+    body.theme-light .border-slate-700,
+    body.theme-light .border-slate-700\/80,
+    body.theme-light .border-slate-700\/50 {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .text-slate-100,
+    body.theme-light .text-slate-200,
+    body.theme-light .text-slate-300 {
+      color: #0f172a !important;
+    }
+    body.theme-light .text-slate-400 {
+      color: #475569 !important;
+    }
+    body.theme-light .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light input,
+    body.theme-light select {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light #onboarding-modal {
+      background-color: rgba(15, 23, 42, 0.45) !important;
+    }
+    body.theme-light .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .hover\:bg-slate-800\/50:hover,
+    body.theme-light .hover\:bg-slate-800:hover,
+    body.theme-light .hover\:bg-slate-700:hover {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light .shadow-2xl {
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 p-4 md:p-6 min-h-screen flex items-center justify-center">
@@ -67,6 +133,12 @@
         <button onclick="togglePrivacy()" id="privacy-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300">
           <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
           <span id="privacy-label">Mask Values</span>
+        </button>
+
+        <!-- Appearance / Theme Toggle (System / Light / Dark) -->
+        <button onclick="cycleTheme()" id="theme-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300" title="Toggle Appearance: System / Light / Dark">
+          <span id="theme-icon">🌓</span>
+          <span id="theme-label">System</span>
         </button>
 
         <!-- Setup Wizard Demo CTA -->
@@ -793,6 +865,67 @@
   </div>
 
   <script>
+    // ==========================================
+    // Theme Engine (System Preference / Light / Dark)
+    // ==========================================
+    let currentThemeMode = localStorage.getItem('firred-theme-preference') || 'system';
+
+    function applyTheme() {
+      const isDarkSystem = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let effectiveTheme = 'dark';
+      if (currentThemeMode === 'system') {
+        effectiveTheme = isDarkSystem ? 'dark' : 'light';
+      } else {
+        effectiveTheme = currentThemeMode;
+      }
+
+      if (effectiveTheme === 'light') {
+        document.body.classList.add('theme-light');
+        document.body.classList.remove('theme-dark');
+      } else {
+        document.body.classList.remove('theme-light');
+        document.body.classList.add('theme-dark');
+      }
+
+      const iconEl = document.getElementById('theme-icon');
+      const labelEl = document.getElementById('theme-label');
+      if (iconEl && labelEl) {
+        if (currentThemeMode === 'system') {
+          iconEl.innerText = effectiveTheme === 'dark' ? '🌓' : '🌤️';
+          labelEl.innerText = 'System (' + (effectiveTheme === 'dark' ? 'Dark' : 'Light') + ')';
+        } else if (currentThemeMode === 'dark') {
+          iconEl.innerText = '🌙';
+          labelEl.innerText = 'Dark';
+        } else {
+          iconEl.innerText = '☀️';
+          labelEl.innerText = 'Light';
+        }
+      }
+    }
+
+    function cycleTheme() {
+      if (currentThemeMode === 'system') {
+        currentThemeMode = 'light';
+      } else if (currentThemeMode === 'light') {
+        currentThemeMode = 'dark';
+      } else {
+        currentThemeMode = 'system';
+      }
+      localStorage.setItem('firred-theme-preference', currentThemeMode);
+      applyTheme();
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (currentThemeMode === 'system') {
+          applyTheme();
+        }
+      });
+    }
+
+    // Initialize Theme immediately on script execution
+    applyTheme();
+
     let isMasked = false;
     let currentCurrency = 'INR';
 
