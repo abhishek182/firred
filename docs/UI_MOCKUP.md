@@ -20,13 +20,13 @@ Firred follows Apple's **macOS Sequoia / Sonoma Human Interface Guidelines (HIG)
 │ • Guardrails      │ └────────────────────────────────────────┘ │ Optimal Decumulation:  │
 │ • 50y Simulations │                                            │ Pull ₹2.5L from Liquid │
 │ • Milestones      │ ┌──────────────┬─────────────┬───────────┐ │ Fund. US Equities are  │
-│                   │ │ SWR Gauge    │ Cash Runway │ YTD Burn  │ │ elevated; avoid tax  │
-│                   │ │ 3.14% (Safe) │ 34.2 Months │ ₹54.20 L  │ │ drag / repatriation. │
+│                   │ │ SWR Gauge    │ Cash Runway │ YTD Burn  │ │ elevated; avoid tax    │
+│                   │ │ 3.14% (Safe) │ 34.2 Months │ ₹54.20 L  │ │ drag / repatriation.   │
 │                   │ └──────────────┴─────────────┴───────────┘ │                        │
 │                   │                                            │ Sequence Risk Defense: │
 │                   │ ┌────────────────────────────────────────┐ │ 34-month cash cushion  │
 │                   │ │ Global Allocation (US vs India)        │ │ guarantees zero forced │
-│                   │ │ 48.5% US • 31% IN MF • 12.5% Sov • 8%  │ │ equity selling.      │
+│                   │ │ 48.5% US • 31% IN MF • 12.5% Sov • 8%  │ │ equity selling.        │
 │                   │ └────────────────────────────────────────┘ │                        │
 │                   │                                            │ [Ask Gemma prompt...]  │
 └───────────────────┴────────────────────────────────────────────┴────────────────────────┘
