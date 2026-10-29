@@ -25,4 +25,9 @@ public enum LiquidityTier: Int, Codable, Sendable, Comparable, Identifiable {
         case .locked: return "Strictly Locked (Maturity/Age)"
         }
     }
+
+    /// Whether this tier can be liquidated within normal operational horizon for FIRE spending without penalties.
+    public var isImmediatelyRealizable: Bool {
+        self == .instant || self == .standardT3
+    }
 }

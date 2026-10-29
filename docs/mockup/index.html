@@ -14,6 +14,209 @@
       filter: blur(8px);
       transition: filter 0.2s ease;
     }
+
+    /* ========================================================= */
+    /* Light Theme Overrides (macOS Sequoia Pure Light Palette)  */
+    /* ========================================================= */
+    body.theme-light {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+
+    /* Outer Window Frame */
+    body.theme-light .max-w-7xl {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    /* All Slate 950 variations -> Soft macOS sidebar / background (#f8fafc) */
+    body.theme-light [class*="bg-slate-950"] {
+      background-color: #f8fafc !important;
+    }
+
+    /* All Slate 900 variations -> Pure White Card Background (#ffffff) */
+    body.theme-light [class*="bg-slate-900"] {
+      background-color: #ffffff !important;
+    }
+
+    /* All Slate 800 variations -> Subtle light element / button (#f1f5f9) */
+    body.theme-light [class*="bg-slate-800"] {
+      background-color: #f1f5f9 !important;
+    }
+
+    /* Slate 700 buttons or dividers -> #e2e8f0 */
+    body.theme-light [class*="bg-slate-700"] {
+      background-color: #e2e8f0 !important;
+    }
+
+    /* All Slate Borders -> Clean macOS borders (#e2e8f0) */
+    body.theme-light [class*="border-slate-800"],
+    body.theme-light [class*="border-slate-700"] {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* Card Shadows in Light Mode */
+    body.theme-light main > div {
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important;
+    }
+
+    /* Text Colors */
+    body.theme-light [class*="text-slate-100"],
+    body.theme-light [class*="text-slate-200"],
+    body.theme-light [class*="text-slate-300"],
+    body.theme-light .text-white {
+      color: #0f172a !important;
+    }
+
+    body.theme-light [class*="text-slate-400"] {
+      color: #475569 !important;
+    }
+
+    body.theme-light [class*="text-slate-500"] {
+      color: #64748b !important;
+    }
+
+    /* Keep button text white for solid colored action buttons */
+    body.theme-light button.bg-indigo-600,
+    body.theme-light button.bg-indigo-600 *,
+    body.theme-light button.bg-emerald-600,
+    body.theme-light button.bg-emerald-600 *,
+    body.theme-light .bg-indigo-600,
+    body.theme-light .bg-indigo-600 span,
+    body.theme-light .bg-emerald-600,
+    body.theme-light .bg-emerald-600 span {
+      color: #ffffff !important;
+    }
+
+    /* Top Toolbar Secondary Buttons in Light Mode */
+    body.theme-light #theme-btn,
+    body.theme-light #privacy-btn {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    body.theme-light #theme-btn:hover,
+    body.theme-light #privacy-btn:hover {
+      background-color: #e2e8f0 !important;
+    }
+
+    /* Currency Switcher in Light Mode */
+    body.theme-light #btn-inr.bg-indigo-600 {
+      background-color: #4f46e5 !important;
+      color: #ffffff !important;
+    }
+    body.theme-light #btn-usd.bg-indigo-600 {
+      background-color: #4f46e5 !important;
+      color: #ffffff !important;
+    }
+    body.theme-light #btn-usd.text-slate-400,
+    body.theme-light #btn-inr.text-slate-400 {
+      color: #64748b !important;
+    }
+
+    /* Center Status Pill in Light Mode */
+    body.theme-light header .rounded-full.bg-slate-800\/60 {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Main Cockpit Background */
+    body.theme-light main {
+      background-color: #f8fafc !important;
+    }
+
+    /* Inner Bento box inside Hero Net Worth */
+    body.theme-light .lg\:col-span-5 {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+
+    /* Progress Bar Tracks in Light Mode */
+    body.theme-light .h-2.bg-slate-800,
+    body.theme-light .h-2\.5.bg-slate-800,
+    body.theme-light .h-1\.5.bg-slate-800 {
+      background-color: #e2e8f0 !important;
+    }
+
+    /* Ledger Rows in Light Mode */
+    body.theme-light .space-y-2\.5 > div {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .space-y-2\.5 > div:hover {
+      background-color: #f1f5f9 !important;
+    }
+
+    /* Sidebar Navigation Active Tab */
+    body.theme-light aside {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light aside button.bg-indigo-600\/20 {
+      background-color: #e0e7ff !important;
+      border-color: #c7d2fe !important;
+      color: #4338ca !important;
+    }
+    body.theme-light aside button.bg-indigo-600\/20 svg {
+      color: #4f46e5 !important;
+    }
+
+    /* Gemma 2 Copilot Pane (Pane 3) */
+    body.theme-light aside.w-80 {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light .bg-indigo-950\/30 {
+      background-color: #eef2ff !important;
+      border-color: #c7d2fe !important;
+    }
+    body.theme-light .bg-indigo-950\/30 * {
+      color: #312e81 !important;
+    }
+    body.theme-light .bg-indigo-950\/30 strong {
+      color: #1e1b4b !important;
+    }
+    body.theme-light .bg-indigo-950\/30 svg {
+      color: #4f46e5 !important;
+    }
+
+    /* Inputs and Selects */
+    body.theme-light input,
+    body.theme-light select {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Onboarding Modal Overlay & Window */
+    body.theme-light #onboarding-modal {
+      background-color: rgba(15, 23, 42, 0.4) !important;
+    }
+    body.theme-light #onboarding-modal > div {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light #onboarding-modal .bg-slate-950\/40,
+    body.theme-light #onboarding-modal .bg-slate-950\/50,
+    body.theme-light #onboarding-modal .bg-slate-950\/60 {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #onboarding-modal .bg-slate-900\/60,
+    body.theme-light #onboarding-modal .bg-slate-900\/80,
+    body.theme-light #onboarding-modal .bg-slate-900\/90 {
+      background-color: #f1f5f9 !important;
+      border-color: #e2e8f0 !important;
+    }
+    body.theme-light #onboarding-modal table th {
+      background-color: #f1f5f9 !important;
+      color: #475569 !important;
+    }
+    body.theme-light #onboarding-modal table tr:hover {
+      background-color: #f8fafc !important;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 p-4 md:p-6 min-h-screen flex items-center justify-center">
@@ -22,55 +225,68 @@
   <div class="w-full max-w-7xl bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl flex flex-col h-[850px]">
     
     <!-- macOS Unified Titlebar / Toolbar -->
-    <header class="h-13 bg-slate-900/95 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0">
-      <div class="flex items-center space-x-4">
+    <header class="h-14 bg-slate-900/95 border-b border-slate-800/80 px-4 sm:px-5 flex items-center justify-between shrink-0 relative">
+      <div class="flex items-center space-x-3 shrink-0">
         <!-- Traffic Lights -->
-        <div class="flex items-center space-x-2">
+        <div class="flex items-center space-x-2 mr-1">
           <div class="w-3 h-3 rounded-full bg-rose-500 hover:opacity-80 transition cursor-pointer"></div>
           <div class="w-3 h-3 rounded-full bg-amber-500 hover:opacity-80 transition cursor-pointer"></div>
           <div class="w-3 h-3 rounded-full bg-emerald-500 hover:opacity-80 transition cursor-pointer"></div>
         </div>
         
-        <div class="h-4 w-[1px] bg-slate-700 mx-1"></div>
+        <div class="h-4 w-[1px] bg-slate-700/60 mx-1"></div>
         
         <!-- App Title & Identity -->
         <div class="flex items-center space-x-2">
-          <span class="text-base font-semibold tracking-tight text-slate-100">Firred</span>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 font-medium border border-indigo-500/30">Early Decumulation Cockpit</span>
+          <span class="text-sm font-bold tracking-tight text-slate-100">Firred</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 font-medium border border-indigo-500/25">Decumulation Cockpit</span>
         </div>
       </div>
 
       <!-- Center Status Pill -->
-      <div class="hidden md:flex items-center space-x-3 px-3 py-1 rounded-lg bg-slate-800/60 border border-slate-700/50 text-xs">
-        <span class="flex h-2 w-2 relative">
+      <div class="hidden xl:flex items-center space-x-2.5 px-3 py-1 rounded-full bg-slate-800/60 border border-slate-700/50 text-xs">
+        <span class="flex h-1.5 w-1.5 relative">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
         </span>
-        <span class="text-slate-300 font-medium">SWR: <strong class="text-emerald-400">3.14%</strong> (Corridor: Safe)</span>
-        <span class="text-slate-500">•</span>
-        <span class="text-slate-300 font-medium">Runway: <strong class="text-emerald-400">34 Mos</strong></span>
+        <span class="text-slate-300 font-medium text-[11px]">SWR: <strong class="text-emerald-400 font-mono">3.14%</strong> (Safe Corridor)</span>
+        <span class="text-slate-600">•</span>
+        <span class="text-slate-300 font-medium text-[11px]">Runway: <strong class="text-emerald-400 font-mono">34 Mos</strong></span>
       </div>
 
-      <!-- Right Toolbar Controls -->
-      <div class="flex items-center space-x-3 text-xs">
-        <!-- Currency Switcher -->
-        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
-          <button id="btn-inr" onclick="setCurrency('INR')" class="px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm">
-            ₹ INR (Base)
+      <!-- Right Toolbar Controls Grouped Elegantly -->
+      <div class="flex items-center space-x-2 text-xs">
+        <!-- Segmented Currency Switcher -->
+        <div class="flex items-center bg-slate-800/90 rounded-lg p-0.5 border border-slate-700/70 h-8">
+          <button id="btn-inr" onclick="setCurrency('INR')" class="h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center">
+            ₹ INR
           </button>
-          <button id="btn-usd" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white">
+          <button id="btn-usd" onclick="setCurrency('USD')" class="h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center">
             $ USD
           </button>
         </div>
 
-        <!-- Privacy Mask Toggle -->
-        <button onclick="togglePrivacy()" id="privacy-btn" class="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition text-slate-300">
+        <div class="h-4 w-[1px] bg-slate-800/80 mx-0.5"></div>
+
+        <!-- Quick Toggles (Mask & Theme) -->
+        <button onclick="togglePrivacy()" id="privacy-btn" class="h-8 px-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 transition text-slate-300 flex items-center space-x-1.5 text-xs" title="Mask / Reveal Financial Values">
           <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-          <span id="privacy-label">Mask Values</span>
+          <span id="privacy-label" class="hidden sm:inline">Mask</span>
         </button>
 
-        <!-- Log Withdrawal CTA -->
-        <button class="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white shadow-sm transition">
+        <button onclick="cycleTheme()" id="theme-btn" class="h-8 px-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 transition text-slate-300 flex items-center space-x-1.5 text-xs" title="Toggle Appearance: System / Light / Dark">
+          <span id="theme-icon">🌓</span>
+          <span id="theme-label" class="hidden sm:inline">System</span>
+        </button>
+
+        <div class="h-4 w-[1px] bg-slate-800/80 mx-0.5"></div>
+
+        <!-- Action CTAs -->
+        <button onclick="openOnboardingModal()" class="h-8 px-3 rounded-lg bg-indigo-600/90 hover:bg-indigo-600 text-white font-medium text-xs shadow-sm transition flex items-center space-x-1">
+          <span>✨ Setup Wizard</span>
+        </button>
+
+        <button class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white shadow-sm transition flex items-center space-x-1">
           <span>+ Log Withdrawal</span>
         </button>
       </div>
@@ -130,47 +346,67 @@
       </aside>
 
       <!-- Pane 2: Primary Content Area (The Cockpit) -->
-      <main class="flex-1 overflow-y-auto p-6 space-y-6">
+      <main class="flex-1 overflow-y-auto p-5 space-y-4">
         
-        <!-- Hero Net Worth Banner -->
-        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800/80 via-slate-850 to-slate-900 p-6 border border-slate-700/60 shadow-lg">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center space-x-2 text-xs font-medium text-slate-400 uppercase tracking-wider">
-                <span>Total Global Net Worth</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-semibold">Decumulation Phase</span>
+        <!-- Top Executive Net Worth & Liquidity Deck (Aligned Bento Card) -->
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-5 shadow-sm">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            
+            <!-- Column 1 (Span 7): Global Net Worth Anchor -->
+            <div class="lg:col-span-7 space-y-2">
+              <div class="flex items-center space-x-2">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Global Net Worth</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] border border-emerald-500/25 font-semibold">Decumulation Phase</span>
               </div>
-              <div class="text-3xl md:text-4xl font-bold tracking-tight text-white mt-1 financial-val" id="net-worth-display">
-                ₹24,50,00,000
-              </div>
-              <div class="text-xs text-slate-400 mt-1 flex items-center space-x-2">
-                <span class="text-emerald-400 font-semibold flex items-center">
+              <div class="flex items-baseline space-x-3">
+                <div class="text-3xl lg:text-4xl font-extrabold text-slate-100 font-mono tracking-tight financial-val" id="net-worth-display">
+                  ₹24,50,00,000
+                </div>
+                <div class="text-xs text-emerald-400 font-semibold font-mono flex items-center">
                   <svg class="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
                   +₹1,18,50,000 (+5.1% YTD)
-                </span>
-                <span>•</span>
-                <span id="alt-currency-val" class="text-slate-400">Equivalent: $2,934,000 USD</span>
+                </div>
+              </div>
+              <div class="text-xs text-slate-400 flex items-center space-x-2">
+                <span id="alt-currency-val" class="font-mono">Equivalent: $2,934,000 USD</span>
+                <span class="text-slate-600">•</span>
+                <span>Base Currency: <strong>Indian Rupee (₹ INR)</strong></span>
               </div>
             </div>
 
-            <!-- Quick Stats Pills -->
-            <div class="flex items-center gap-3">
-              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
-                <div class="text-[11px] text-slate-400">Liquid FIRE Assets</div>
-                <div class="text-sm font-semibold text-slate-100 financial-val" id="liquid-nw-display">₹21,80,00,000</div>
-                <div class="text-[10px] text-indigo-400">89.0% Liquidity</div>
+            <!-- Column 2 (Span 5): Stratified Liquidity Profile (Aligned Bento Box) -->
+            <div class="lg:col-span-5 p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-300">Stratified Liquidity Profile</span>
+                <span class="text-indigo-400 font-semibold font-mono">89% Liquid for FIRE</span>
               </div>
-              <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl p-3 text-right">
-                <div class="text-[11px] text-slate-400">Locked / Illiquid</div>
-                <div class="text-sm font-semibold text-slate-100 financial-val" id="locked-nw-display">₹2,70,00,000</div>
-                <div class="text-[10px] text-slate-400">PPF & NPS Tier 1</div>
+              
+              <!-- Two Balanced Sub-Metrics -->
+              <div class="grid grid-cols-2 gap-3 pt-0.5">
+                <div class="space-y-0.5">
+                  <div class="text-[10px] text-slate-400">Liquid (Tiers 0 & 1)</div>
+                  <div class="text-sm font-bold text-slate-100 font-mono financial-val" id="liquid-nw-display">₹21,80,00,000</div>
+                  <div class="text-[10px] text-emerald-400 font-medium">Instantly realizable</div>
+                </div>
+                <div class="space-y-0.5 border-l border-slate-800 pl-3">
+                  <div class="text-[10px] text-slate-400">Locked (Tiers 2 & 3)</div>
+                  <div class="text-sm font-bold text-slate-100 font-mono financial-val" id="locked-nw-display">₹2,70,00,000</div>
+                  <div class="text-[10px] text-amber-400 font-medium">PPF & NPS Tier 1</div>
+                </div>
+              </div>
+
+              <!-- Proportional Liquidity Segment Bar -->
+              <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden flex">
+                <div class="bg-indigo-500 h-full" style="width: 89%" title="89% Liquid Assets"></div>
+                <div class="bg-amber-500 h-full" style="width: 11%" title="11% Locked Sovereign Assets"></div>
               </div>
             </div>
+
           </div>
         </div>
 
-        <!-- 3 Essential FIRE Vitals Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 3 Essential FIRE Vitals Cards (Aligned 3-Column Grid) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           
           <!-- Vital 1: Current Withdrawal Rate Gauge -->
           <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
@@ -257,7 +493,7 @@
         </div>
 
         <!-- Cross-Border Asset Allocations & Recent Withdrawals -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           
           <!-- Asset Distribution by Country & Class -->
           <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 space-y-4">
@@ -433,7 +669,422 @@
 
   </div>
 
+  <!-- ========================================== -->
+  <!-- Interactive Onboarding Setup Wizard Modal  -->
+  <!-- ========================================== -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[700px] animate-in fade-in zoom-in-95 duration-200">
+      
+      <!-- Wizard Titlebar -->
+      <div class="h-12 bg-slate-900/90 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+          <div class="flex items-center space-x-2">
+            <button onclick="closeOnboardingModal()" class="w-3 h-3 rounded-full bg-rose-500 hover:opacity-80 transition"></button>
+            <div class="w-3 h-3 rounded-full bg-amber-500 opacity-60"></div>
+            <div class="w-3 h-3 rounded-full bg-emerald-500 opacity-60"></div>
+          </div>
+          <div class="h-4 w-[1px] bg-slate-800 mx-1"></div>
+          <span class="text-xs font-semibold text-slate-200">Firred Setup Assistant — First-Run Onboarding</span>
+        </div>
+        <div class="text-[11px] font-medium text-slate-400">Step <span id="current-step-num">1</span> of 5</div>
+      </div>
+
+      <!-- Step Indicator Bar -->
+      <div class="px-6 py-2.5 bg-slate-950/50 border-b border-slate-800/80 flex items-center justify-between text-xs">
+        <div id="step-tab-1" class="flex items-center space-x-2 text-indigo-400 font-semibold cursor-pointer" onclick="goToStep(1)">
+          <span class="w-5 h-5 rounded-full bg-indigo-600/30 border border-indigo-500 flex items-center justify-center text-[10px]">1</span>
+          <span>Profile &amp; Horizon</span>
+        </div>
+        <div class="h-[1px] w-8 bg-slate-800"></div>
+        <div id="step-tab-2" class="flex items-center space-x-2 text-slate-500 font-medium cursor-pointer" onclick="goToStep(2)">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px]">2</span>
+          <span>Geography</span>
+        </div>
+        <div class="h-[1px] w-8 bg-slate-800"></div>
+        <div id="step-tab-3" class="flex items-center space-x-2 text-slate-500 font-medium cursor-pointer" onclick="goToStep(3)">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px]">3</span>
+          <span>Statement Ingestion</span>
+        </div>
+        <div class="h-[1px] w-8 bg-slate-800"></div>
+        <div id="step-tab-4" class="flex items-center space-x-2 text-slate-500 font-medium cursor-pointer" onclick="goToStep(4)">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px]">4</span>
+          <span>Fixed Income</span>
+        </div>
+        <div class="h-[1px] w-8 bg-slate-800"></div>
+        <div id="step-tab-5" class="flex items-center space-x-2 text-slate-500 font-medium cursor-pointer" onclick="goToStep(5)">
+          <span class="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px]">5</span>
+          <span>Ready</span>
+        </div>
+      </div>
+
+      <!-- Step Content Container (Scrollable) -->
+      <div class="flex-1 overflow-y-auto p-6 text-sm">
+        
+        <!-- STEP 1: Profile & SWR Horizon -->
+        <div id="wizard-step-1" class="space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">Profile &amp; Longevity Calibration</h2>
+            <p class="text-xs text-slate-400">Calibrate your ultra-long decumulation horizon (50–60+ years) and baseline financial parameters.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-800 space-y-3">
+              <label class="block text-xs font-semibold text-slate-300">Name or Nickname</label>
+              <input type="text" id="ob-name" value="Abhishek" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300">Current Age</label>
+                  <input type="number" id="ob-age" value="37" oninput="updateHorizon()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300">Planning Horizon (Age)</label>
+                  <input type="number" id="ob-lifespan" value="95" oninput="updateHorizon()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+                </div>
+              </div>
+              <div class="text-[11px] text-emerald-400 font-medium pt-1">
+                Decumulation Horizon: <span id="ob-horizon-span">58 Years</span> (Longevity protected)
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-800 space-y-3">
+              <label class="block text-xs font-semibold text-slate-300">Home Country &amp; Reporting Base Currency</label>
+              <select id="ob-country" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+                <option value="IN">🇮🇳 India (Home Residency)</option>
+                <option value="US">🇺🇸 United States</option>
+              </select>
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300">Reporting Currency</label>
+                  <select id="ob-curr" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+                    <option value="INR">₹ INR (Indian Rupee)</option>
+                    <option value="USD">$ USD (US Dollar)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300">Domestic Inflation</label>
+                  <input type="text" id="ob-inflation" value="6.0% p.a." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300">Monthly Essential Living Expenses</label>
+                <input type="text" id="ob-monthly-expense" value="₹ 1,50,000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono">
+              </div>
+            </div>
+          </div>
+
+          <!-- Guardrail Settings -->
+          <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-800 space-y-3">
+            <div class="text-xs font-semibold text-slate-200">Guyton-Klinger Safe Withdrawal Guardrails (50+ Year Custom)</div>
+            <div class="grid grid-cols-4 gap-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Baseline SWR</div>
+                <div class="font-bold text-emerald-400 text-sm mt-0.5">3.25%</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Conservative target</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Upper Preservation</div>
+                <div class="font-bold text-rose-400 text-sm mt-0.5">3.90%</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">+20% trim threshold</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Lower Prosperity</div>
+                <div class="font-bold text-indigo-400 text-sm mt-0.5">2.60%</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">-20% raise threshold</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Cash Runway (Bucket 1)</div>
+                <div class="font-bold text-amber-400 text-sm mt-0.5">36 Months</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Zero forced equity sell</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Geography & Jurisdictions -->
+        <div id="wizard-step-2" class="space-y-5 hidden">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">Geographic Footprint &amp; Jurisdictions</h2>
+            <p class="text-xs text-slate-400">Select where your investment accounts and legal wrappers are located.</p>
+          </div>
+
+          <div class="space-y-3">
+            <label class="flex items-start space-x-3 p-4 rounded-xl bg-slate-950/60 border border-indigo-500/40 cursor-pointer hover:bg-slate-950/80 transition">
+              <input type="checkbox" id="geo-in" checked class="mt-1 w-4 h-4 text-indigo-600 rounded bg-slate-900 border-slate-700 focus:ring-0">
+              <div class="flex-1">
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-100">🇮🇳 India (Resident &amp; Sovereign Portfolios)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Home Base</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Direct Mutual Funds (AMFI daily NAV sync), NSE/BSE stocks, PPF (15-yr EEE), EPF/VPF, NPS Tier 1/2, Sovereign Gold Bonds (SGB), and Fixed Deposits.</p>
+                <div class="text-[11px] text-indigo-400 mt-2 font-mono">Currency: INR (₹) • Taxes: Indian LTCG / STCG &amp; 80C Awareness</div>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-4 rounded-xl bg-slate-950/60 border border-indigo-500/40 cursor-pointer hover:bg-slate-950/80 transition">
+              <input type="checkbox" id="geo-us" checked class="mt-1 w-4 h-4 text-indigo-600 rounded bg-slate-900 border-slate-700 focus:ring-0">
+              <div class="flex-1">
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-100">🇺🇸 United States (Brokerages &amp; Retirement Plans)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">Active</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Taxable Brokerages (Charles Schwab, Merrill Lynch, Fidelity, INDmoney), 401(k), Traditional IRA, Roth IRA, US Treasury Bills (SGOV, BIL).</p>
+                <div class="text-[11px] text-indigo-400 mt-2 font-mono">Currency: USD ($) • 1042-S DTAA dividend withholding &amp; pre-59½ early withdrawal rules</div>
+              </div>
+            </label>
+
+            <label class="flex items-start space-x-3 p-4 rounded-xl bg-slate-950/30 border border-slate-800/80 cursor-pointer hover:bg-slate-950/60 transition">
+              <input type="checkbox" id="geo-global" class="mt-1 w-4 h-4 text-indigo-600 rounded bg-slate-900 border-slate-700 focus:ring-0">
+              <div class="flex-1">
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-300">🌐 Global / Offshore (Ireland UCITS / Singapore)</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Optional</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Irish-domiciled UCITS ETFs (VWRA, CSPX) for 15% dividend withholding efficiency, multi-currency cash reserves (EUR, GBP, SGD).</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- STEP 3: Statement Dropzone & Review -->
+        <div id="wizard-step-3" class="space-y-4 hidden">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">Import Investment Statements</h2>
+            <p class="text-xs text-slate-400">Drag &amp; drop your statements or click sample files below to simulate instant local parsing.</p>
+          </div>
+
+          <!-- Dropzone -->
+          <div class="border-2 border-dashed border-indigo-500/40 hover:border-indigo-500/80 rounded-2xl p-6 text-center bg-slate-950/40 transition">
+            <div class="flex justify-center space-x-3 text-2xl mb-2">
+              <span>📄</span><span>📊</span><span>📈</span><span>📁</span>
+            </div>
+            <div class="text-xs font-semibold text-slate-200">Drop CAMS CAS (PDF), Zerodha, INDmoney, Schwab, or Merrill Lynch (CSV)</div>
+            <p class="text-[11px] text-slate-500 mt-1">100% On-Device • Files are decrypted and parsed in RAM • Never leaves your Mac</p>
+            
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <span class="text-[10px] text-slate-400">Try clicking a sample file:</span>
+              <button onclick="simulateAddFile('cams')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs border border-slate-700 transition">📄 CAMS_CAS_Sept2026.pdf</button>
+              <button onclick="simulateAddFile('zerodha')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs border border-slate-700 transition">📊 Zerodha_Holdings.csv</button>
+              <button onclick="simulateAddFile('schwab')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs border border-slate-700 transition">📈 Schwab_Positions.csv</button>
+              <button onclick="simulateAddFile('merrill')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs border border-slate-700 transition">📁 Merrill_Holdings.csv</button>
+              <button onclick="simulateAddFile('indmoney')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-purple-300 text-xs border border-slate-700 transition">📱 INDmoney_Holdings.csv</button>
+            </div>
+          </div>
+
+          <!-- Password Prompt Inline Alert (Simulated for CAMS) -->
+          <div id="cams-pwd-prompt" class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 hidden">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="text-amber-400 font-bold">🔒 Encrypted PDF:</span>
+                <span class="text-xs text-slate-300">CAMS_CAS_Sept2026.pdf requires PAN or password to unlock:</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <input type="password" id="cas-password" value="ABCDE1234F" placeholder="PAN (e.g. ABCDE1234F)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-100 font-mono w-36">
+                <button onclick="unlockCAMS()" class="px-3 py-1 bg-amber-600 hover:bg-amber-500 rounded-lg text-xs font-semibold text-white shadow-sm transition">Unlock</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ingested Files List -->
+          <div>
+            <div class="text-xs font-semibold text-slate-300 mb-2">Ingested Statements (<span id="file-count">0</span>):</div>
+            <div id="ingested-files-list" class="space-y-1.5 text-xs">
+              <div class="text-slate-500 text-xs italic py-2">No files added yet. Click one of the sample statement buttons above.</div>
+            </div>
+          </div>
+
+          <!-- Parsed Holdings Preview Toggle -->
+          <div id="holdings-preview-section" class="pt-2 hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-200">Pre-Import Holdings Breakdown (<span id="parsed-holding-count">0</span> detected)</span>
+              <span class="text-[11px] text-emerald-400 font-medium">Automatic Tier &amp; Category Mapping Complete</span>
+            </div>
+            <div class="max-h-40 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900/80 text-slate-400 text-[10px] uppercase tracking-wider sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-3">Symbol / Scheme</th>
+                    <th class="py-1.5 px-3">Institution</th>
+                    <th class="py-1.5 px-3">Quantity</th>
+                    <th class="py-1.5 px-3">Native Value</th>
+                    <th class="py-1.5 px-3">Tier</th>
+                  </tr>
+                </thead>
+                <tbody id="holdings-table-body" class="divide-y divide-slate-800/60 font-mono">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Fixed Income Form -->
+        <div id="wizard-step-4" class="space-y-5 hidden">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">Fixed Income &amp; Sovereign Schemes</h2>
+            <p class="text-xs text-slate-400">Enter government provident funds, pension schemes, gold bonds, and fixed deposits. You can edit these anytime.</p>
+          </div>
+
+          <!-- List of Fixed Income Items -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-slate-300">Active Fixed Income Portfolio:</div>
+            <div id="fixed-income-list" class="space-y-2 text-xs">
+              <!-- Dynamically populated or pre-filled -->
+            </div>
+          </div>
+
+          <!-- Add New Fixed Income Inline Sheet -->
+          <div class="p-4 rounded-xl bg-slate-950/40 border border-slate-800 space-y-3">
+            <div class="text-xs font-semibold text-indigo-400">+ Add Another Fixed Income Instrument</div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Instrument Type</label>
+                <select id="fi-type" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100">
+                  <option value="PPF">🏛️ Public Provident Fund (PPF)</option>
+                  <option value="EPF">🏢 Employees' Provident Fund (EPF/VPF)</option>
+                  <option value="NPS1">🛡️ National Pension System (NPS Tier 1)</option>
+                  <option value="NPS2">🛡️ National Pension System (NPS Tier 2)</option>
+                  <option value="SGB">🪙 Sovereign Gold Bonds (SGB)</option>
+                  <option value="FD">🏦 Fixed Deposit (FD)</option>
+                  <option value="TBILL">🇺🇸 US Treasury Bill / CD</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Account Label / Bank</label>
+                <input type="text" id="fi-name" placeholder="e.g. SBI PPF Account 2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100">
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Current Principal Balance</label>
+                <input type="number" id="fi-balance" placeholder="e.g. 500000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono">
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="addFixedIncomeItem()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-semibold text-white shadow-sm transition">
+                + Add Instrument
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 5: Ready / Grand Reveal -->
+        <div id="wizard-step-5" class="space-y-6 text-center py-4 hidden">
+          <div>
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-2xl mb-3">
+              🚀
+            </div>
+            <h2 class="text-xl font-bold text-slate-100">Your Private FIRE Cockpit is Ready</h2>
+            <p class="text-xs text-slate-400 mt-1">Multi-jurisdiction assets unified in your configured base currency.</p>
+          </div>
+
+          <div class="max-w-md mx-auto p-5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4">
+            <div>
+              <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Net Worth (Base Currency)</div>
+              <div class="text-3xl font-extrabold text-slate-100 mt-1 font-mono">₹ 6,22,21,000</div>
+              <div class="text-xs text-indigo-400 mt-0.5">≈ $ 745,000 USD Equivalent (100% Private)</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Initial SWR</div>
+                <div class="text-base font-bold text-emerald-400 mt-0.5">2.89%</div>
+                <div class="text-[10px] text-emerald-500/80">Safe Corridor (&lt;3.25%)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-slate-400 text-[10px]">Tier 0 Cash Cushion</div>
+                <div class="text-base font-bold text-emerald-400 mt-0.5">34.6 Mos</div>
+                <div class="text-[10px] text-emerald-500/80">Zero forced selling</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-500 max-w-lg mx-auto leading-relaxed">
+            All positions have been securely recorded in local SwiftData encrypted store. Gemma 2 on-device AI Copilot is initialized to assist with your quarterly decumulation pacing.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Wizard Navigation Footer -->
+      <div class="h-14 bg-slate-900/90 border-t border-slate-800 px-6 flex items-center justify-between shrink-0">
+        <button onclick="closeOnboardingModal()" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 text-xs font-medium transition">
+          Exit Setup
+        </button>
+        <div class="flex items-center space-x-3">
+          <button id="btn-wizard-back" onclick="navigateWizard(-1)" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition hidden">
+            ← Back
+          </button>
+          <button id="btn-wizard-next" onclick="navigateWizard(1)" class="px-5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition">
+            Continue →
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <script>
+    // ==========================================
+    // Theme Engine (System Preference / Light / Dark)
+    // ==========================================
+    let currentThemeMode = localStorage.getItem('firred-theme-preference') || 'system';
+
+    function applyTheme() {
+      const isDarkSystem = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let effectiveTheme = 'dark';
+      if (currentThemeMode === 'system') {
+        effectiveTheme = isDarkSystem ? 'dark' : 'light';
+      } else {
+        effectiveTheme = currentThemeMode;
+      }
+
+      if (effectiveTheme === 'light') {
+        document.body.classList.add('theme-light');
+        document.body.classList.remove('theme-dark');
+      } else {
+        document.body.classList.remove('theme-light');
+        document.body.classList.add('theme-dark');
+      }
+
+      const iconEl = document.getElementById('theme-icon');
+      const labelEl = document.getElementById('theme-label');
+      if (iconEl && labelEl) {
+        if (currentThemeMode === 'system') {
+          iconEl.innerText = effectiveTheme === 'dark' ? '🌓' : '🌤️';
+          labelEl.innerText = 'System (' + (effectiveTheme === 'dark' ? 'Dark' : 'Light') + ')';
+        } else if (currentThemeMode === 'dark') {
+          iconEl.innerText = '🌙';
+          labelEl.innerText = 'Dark';
+        } else {
+          iconEl.innerText = '☀️';
+          labelEl.innerText = 'Light';
+        }
+      }
+    }
+
+    function cycleTheme() {
+      if (currentThemeMode === 'system') {
+        currentThemeMode = 'light';
+      } else if (currentThemeMode === 'light') {
+        currentThemeMode = 'dark';
+      } else {
+        currentThemeMode = 'system';
+      }
+      localStorage.setItem('firred-theme-preference', currentThemeMode);
+      applyTheme();
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (currentThemeMode === 'system') {
+          applyTheme();
+        }
+      });
+    }
+
+    // Initialize Theme immediately on script execution
+    applyTheme();
+
     let isMasked = false;
     let currentCurrency = 'INR';
 
@@ -461,16 +1112,16 @@
       const ytdBurnDisplay = document.getElementById('ytd-burn-display');
 
       if (curr === 'INR') {
-        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
-        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        btnInr.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center';
+        btnUsd.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center';
         nwDisplay.innerText = '₹24,50,00,000';
         altDisplay.innerText = 'Equivalent: $2,934,000 USD';
         safeCapDisplay.innerText = '₹70,85,000/yr';
         cashBufferDisplay.innerText = '₹1,85,00,000';
         ytdBurnDisplay.innerText = '₹54,20,000';
       } else {
-        btnUsd.className = 'px-2.5 py-1 rounded-md font-medium transition bg-indigo-600 text-white shadow-sm';
-        btnInr.className = 'px-2.5 py-1 rounded-md font-medium transition text-slate-400 hover:text-white';
+        btnUsd.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition bg-indigo-600 text-white shadow-sm flex items-center';
+        btnInr.className = 'h-7 px-2.5 rounded-md font-medium text-xs transition text-slate-400 hover:text-white flex items-center';
         nwDisplay.innerText = '$2,934,000';
         altDisplay.innerText = 'Equivalent: ₹24,50,00,000 INR';
         safeCapDisplay.innerText = '$84,850/yr';
@@ -478,6 +1129,223 @@
         ytdBurnDisplay.innerText = '$64,910';
       }
     }
+
+    // ==========================================
+    // Onboarding Wizard Controller & State Logic
+    // ==========================================
+    let currentWizardStep = 1;
+    const addedFiles = [];
+    let detectedHoldings = [];
+
+    const fixedIncomeItems = [
+      { type: "🏛️ PPF", name: "SBI PPF Account", inst: "State Bank of India", balance: "₹ 22,50,000", rate: "7.10%", tier: "Tier 3 (Lock-in)" },
+      { type: "🏢 EPF", name: "EPFO Provident Fund", inst: "EPFO / Ex-Employer", balance: "₹ 38,00,000", rate: "8.25%", tier: "Tier 3 (Lock-in)" },
+      { type: "🛡️ NPS", name: "NPS Tier 1 Pension", inst: "HDFC Pension Fund", balance: "₹ 18,50,000", rate: "9.50%", tier: "Tier 3 (Lock-in)" },
+      { type: "🪙 SGB", name: "SGB 2020-21 Series VI", inst: "RBI / Demat", balance: "₹ 12,00,000", rate: "2.50%", tier: "Tier 1 (Liquid)" },
+      { type: "🏦 FD", name: "HDFC 3-Year Fixed Deposit", inst: "HDFC Bank", balance: "₹ 15,00,000", rate: "7.20%", tier: "Tier 2 (Penalty)" }
+    ];
+
+    function openOnboardingModal() {
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+      renderFixedIncomeList();
+      goToStep(1);
+    }
+
+    function closeOnboardingModal() {
+      document.getElementById('onboarding-modal').classList.add('hidden');
+    }
+
+    function updateHorizon() {
+      const age = parseInt(document.getElementById('ob-age').value) || 37;
+      const lifespan = parseInt(document.getElementById('ob-lifespan').value) || 95;
+      const horizon = Math.max(1, lifespan - age);
+      document.getElementById('ob-horizon-span').innerText = horizon + " Years";
+    }
+
+    function goToStep(step) {
+      currentWizardStep = step;
+      document.getElementById('current-step-num').innerText = step;
+
+      // Toggle step bodies
+      for (let i = 1; i <= 5; i++) {
+        const stepEl = document.getElementById('wizard-step-' + i);
+        const tabEl = document.getElementById('step-tab-' + i);
+        if (i === step) {
+          stepEl.classList.remove('hidden');
+          tabEl.className = 'flex items-center space-x-2 text-indigo-400 font-semibold cursor-pointer';
+          tabEl.querySelector('span:first-child').className = 'w-5 h-5 rounded-full bg-indigo-600/30 border border-indigo-500 flex items-center justify-center text-[10px]';
+        } else {
+          stepEl.classList.add('hidden');
+          tabEl.className = 'flex items-center space-x-2 text-slate-500 font-medium cursor-pointer';
+          tabEl.querySelector('span:first-child').className = 'w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px]';
+        }
+      }
+
+      // Toggle back / next button labels
+      const backBtn = document.getElementById('btn-wizard-back');
+      const nextBtn = document.getElementById('btn-wizard-next');
+
+      if (step === 1) {
+        backBtn.classList.add('hidden');
+      } else {
+        backBtn.classList.remove('hidden');
+      }
+
+      if (step === 5) {
+        nextBtn.innerText = 'Launch The FIRE Cockpit 🚀';
+        nextBtn.className = 'px-5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition';
+      } else {
+        nextBtn.innerText = 'Continue →';
+        nextBtn.className = 'px-5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition';
+      }
+    }
+
+    function navigateWizard(direction) {
+      if (currentWizardStep === 5 && direction === 1) {
+        closeOnboardingModal();
+        return;
+      }
+      const next = currentWizardStep + direction;
+      if (next >= 1 && next <= 5) {
+        goToStep(next);
+      }
+    }
+
+    function simulateAddFile(type) {
+      const fileMap = {
+        'cams': { name: 'CAMS_CAS_Sept2026.pdf', format: 'CAMS CAS (PDF)', count: 3, locked: true },
+        'zerodha': { name: 'Zerodha_Holdings.csv', format: 'Zerodha Kite (CSV)', count: 3, locked: false },
+        'schwab': { name: 'Schwab_Positions.csv', format: 'Charles Schwab (CSV)', count: 3, locked: false },
+        'merrill': { name: 'Merrill_Holdings.csv', format: 'Merrill Lynch (CSV)', count: 2, locked: false },
+        'indmoney': { name: 'INDmoney_Holdings.csv', format: 'INDmoney (CSV)', count: 2, locked: false }
+      };
+
+      const file = fileMap[type];
+      if (!addedFiles.some(f => f.name === file.name)) {
+        addedFiles.push(file);
+      }
+
+      renderIngestedFiles();
+
+      if (file.locked) {
+        document.getElementById('cams-pwd-prompt').classList.remove('hidden');
+      } else {
+        refreshHoldingsTable();
+      }
+    }
+
+    function unlockCAMS() {
+      const pwd = document.getElementById('cas-password').value;
+      if (pwd.length > 0) {
+        const cams = addedFiles.find(f => f.name.includes('CAMS'));
+        if (cams) cams.locked = false;
+        document.getElementById('cams-pwd-prompt').classList.add('hidden');
+        renderIngestedFiles();
+        refreshHoldingsTable();
+      }
+    }
+
+    function renderIngestedFiles() {
+      const listEl = document.getElementById('ingested-files-list');
+      document.getElementById('file-count').innerText = addedFiles.length;
+
+      if (addedFiles.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 text-xs italic py-2">No files added yet. Click one of the sample statement buttons above.</div>';
+        return;
+      }
+
+      listEl.innerHTML = addedFiles.map(f => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+          <div class="flex items-center space-x-2">
+            <span class="text-base">${f.name.endsWith('.pdf') ? '📄' : '📊'}</span>
+            <div>
+              <div class="font-semibold text-slate-200">${f.name}</div>
+              <div class="text-[10px] text-slate-500">${f.format}</div>
+            </div>
+          </div>
+          <div>
+            ${f.locked ? 
+              '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-[10px] border border-amber-500/30">Password Required</span>' : 
+              '<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] border border-emerald-500/30">✓ Parsed (' + f.count + ' holdings)</span>'
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function refreshHoldingsTable() {
+      const tbody = document.getElementById('holdings-table-body');
+      const previewSec = document.getElementById('holdings-preview-section');
+      
+      const holdingsData = [
+        { sym: "Parag Parikh Flexi Cap Direct", inst: "CAMS MF (IN)", qty: "14,250.31", val: "₹ 89,45,000", tier: "Tier 1 (Liquid)", tierClass: "text-indigo-400" },
+        { sym: "UTI Nifty 50 Index Fund Direct", inst: "CAMS MF (IN)", qty: "18,900.00", val: "₹ 54,20,000", tier: "Tier 1 (Liquid)", tierClass: "text-indigo-400" },
+        { sym: "ICICI Prudential Liquid Direct", inst: "CAMS MF (IN)", qty: "5,200.00", val: "₹ 22,00,000", tier: "Tier 0 (Cash)", tierClass: "text-emerald-400" },
+        { sym: "RELIANCE (Reliance Ind Eq)", inst: "Zerodha (IN)", qty: "500 shs", val: "₹ 14,25,000", tier: "Tier 1 (Liquid)", tierClass: "text-indigo-400" },
+        { sym: "VTI (Vanguard Total Stock ETF)", inst: "Schwab (US)", qty: "850 shs", val: "$ 208,250", tier: "Tier 1 (Liquid)", tierClass: "text-indigo-400" },
+        { sym: "SWVXX (Schwab Value Cash)", inst: "Schwab (US)", qty: "35,000 shs", val: "$ 35,000", tier: "Tier 0 (Cash)", tierClass: "text-emerald-400" },
+        { sym: "VOO (Vanguard S&P 500 ETF)", inst: "Merrill (US)", qty: "300 shs", val: "$ 135,000", tier: "Tier 1 (Liquid)", tierClass: "text-indigo-400" }
+      ];
+
+      previewSec.classList.remove('hidden');
+      document.getElementById('parsed-holding-count').innerText = holdingsData.length;
+
+      tbody.innerHTML = holdingsData.map(h => `
+        <tr class="hover:bg-slate-900/40 transition">
+          <td class="py-1.5 px-3 font-semibold text-slate-200">${h.sym}</td>
+          <td class="py-1.5 px-3 text-slate-400">${h.inst}</td>
+          <td class="py-1.5 px-3 text-slate-300">${h.qty}</td>
+          <td class="py-1.5 px-3 font-bold text-slate-100">${h.val}</td>
+          <td class="py-1.5 px-3 ${h.tierClass} font-semibold">${h.tier}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFixedIncomeList() {
+      const container = document.getElementById('fixed-income-list');
+      container.innerHTML = fixedIncomeItems.map((fi, idx) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div class="flex items-center space-x-3">
+            <span class="text-base">${fi.type.split(' ')[0]}</span>
+            <div>
+              <div class="font-bold text-slate-200">${fi.name}</div>
+              <div class="text-[10px] text-slate-400">${fi.inst} • Sovereign / Guaranteed Rate: <span class="text-emerald-400 font-semibold">${fi.rate}</span></div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-bold text-slate-100 font-mono">${fi.balance}</div>
+            <div class="text-[10px] text-amber-400 font-medium">${fi.tier}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addFixedIncomeItem() {
+      const name = document.getElementById('fi-name').value;
+      const balanceNum = parseFloat(document.getElementById('fi-balance').value);
+      const typeSel = document.getElementById('fi-type');
+      const typeText = typeSel.options[typeSel.selectedIndex].text;
+
+      if (!name || isNaN(balanceNum)) {
+        alert("Please enter both Account Label and Balance");
+        return;
+      }
+
+      const formattedVal = "₹ " + balanceNum.toLocaleString('en-IN');
+      fixedIncomeItems.push({
+        type: typeText,
+        name: name,
+        inst: "User Direct Entry",
+        balance: formattedVal,
+        rate: "7.10%",
+        tier: "Tier 3 (Lock-in)"
+      });
+
+      document.getElementById('fi-name').value = '';
+      document.getElementById('fi-balance').value = '';
+      renderFixedIncomeList();
+    }
   </script>
 </body>
 </html>
+
