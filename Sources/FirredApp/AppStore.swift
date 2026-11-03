@@ -27,16 +27,37 @@ public final class AppStore {
 
     // MARK: - Initialization
     public init(
-        profile: UserProfile = SampleData.profile,
-        accounts: [Account] = SampleData.accounts,
+        profile: UserProfile? = nil,
+        accounts: [Account]? = nil,
         withdrawals: [WithdrawalRecord] = SampleData.withdrawals,
         converter: CurrencyConverter = CurrencyConverter()
     ) {
-        self.profile = profile
-        self.accounts = accounts
+        let isCompletedInDefaults = UserDefaults.standard.bool(forKey: "firred.hasCompletedOnboarding")
+        let resolvedProfile: UserProfile
+        if let profile = profile {
+            resolvedProfile = profile
+        } else if isCompletedInDefaults {
+            resolvedProfile = SampleData.profile
+        } else {
+            var p = SampleData.profile
+            p.hasCompletedOnboarding = false
+            resolvedProfile = p
+        }
+
+        let resolvedAccounts: [Account]
+        if let accounts = accounts {
+            resolvedAccounts = accounts
+        } else if resolvedProfile.hasCompletedOnboarding {
+            resolvedAccounts = SampleData.accounts
+        } else {
+            resolvedAccounts = []
+        }
+
+        self.profile = resolvedProfile
+        self.accounts = resolvedAccounts
         self.withdrawals = withdrawals
         self.converter = converter
-        self.baseCurrency = profile.baseCurrency
+        self.baseCurrency = resolvedProfile.baseCurrency
     }
 
     // MARK: - Core Net Worth Calculations
@@ -295,6 +316,34 @@ public final class AppStore {
 
     public func addWithdrawal(_ record: WithdrawalRecord) {
         withdrawals.insert(record, at: 0)
+        persist()
+    }
+
+    public func completeOnboarding(profile: UserProfile, importedAccounts: [Account]) {
+        var completedProfile = profile
+        completedProfile.hasCompletedOnboarding = true
+        self.profile = completedProfile
+        if !importedAccounts.isEmpty {
+            self.accounts = importedAccounts
+        }
+        self.baseCurrency = completedProfile.baseCurrency
+        UserDefaults.standard.set(true, forKey: "firred.hasCompletedOnboarding")
+        persist()
+    }
+
+    public func addAccount(_ account: Account) {
+        accounts.append(account)
+        persist()
+    }
+
+    public func updateProfile(_ newProfile: UserProfile) {
+        self.profile = newProfile
+        self.baseCurrency = newProfile.baseCurrency
+        persist()
+    }
+
+    public func persist() {
+        // Stub for persistence, later backed by SwiftData
     }
 
     public func refreshQuotes() {

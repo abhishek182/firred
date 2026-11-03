@@ -16,6 +16,11 @@ struct FirredApp: App {
             MainWindowView()
                 .environment(store)
                 .frame(minWidth: 1050, idealWidth: 1200, minHeight: 720, idealHeight: 820)
+                .sheet(isPresented: .constant(!store.profile.hasCompletedOnboarding)) {
+                    OnboardingWizardView()
+                        .environment(store)
+                        .interactiveDismissDisabled(true)
+                }
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)

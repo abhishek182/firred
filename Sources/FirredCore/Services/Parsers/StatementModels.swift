@@ -80,6 +80,7 @@ public struct ParsedAccount: Sendable, Equatable, Identifiable {
     public var nativeCurrency: CurrencyCode
     public var primaryCategory: InstrumentCategory
     public var liquidityTier: LiquidityTier
+    public var confidence: Double
     public var holdings: [ParsedHolding]
 
     public init(
@@ -91,6 +92,7 @@ public struct ParsedAccount: Sendable, Equatable, Identifiable {
         nativeCurrency: CurrencyCode,
         primaryCategory: InstrumentCategory,
         liquidityTier: LiquidityTier,
+        confidence: Double = 1.0,
         holdings: [ParsedHolding] = []
     ) {
         self.id = id
@@ -101,6 +103,7 @@ public struct ParsedAccount: Sendable, Equatable, Identifiable {
         self.nativeCurrency = nativeCurrency
         self.primaryCategory = primaryCategory
         self.liquidityTier = liquidityTier
+        self.confidence = confidence
         self.holdings = holdings
     }
 
@@ -133,6 +136,7 @@ public enum StatementSourceFormat: String, Sendable, Codable, CaseIterable {
     case charlesSchwabCSV = "Charles Schwab Positions (CSV)"
     case merrillLynchCSV = "Merrill Lynch Holdings (CSV)"
     case genericCSV = "Generic Holdings (CSV)"
+    case xlsxWorkbook = "Excel Workbook (XLSX)"
 }
 
 /// The result returned after analyzing and parsing an imported file.
