@@ -1,9 +1,16 @@
 import Foundation
 import FirredCore
+#if canImport(MLXLMCommon) && canImport(MLXLLM)
+import MLXLMCommon
+import MLXLLM
+#endif
 
 /// Implementation of GemmaStatementExtractor for on-device statement parsing and instrument classification.
+/// Executes embedded Gemma 2 on Apple Silicon via MLX when model weights are available,
+/// with automatic graceful fallback to deterministic pattern-matching heuristics.
 public final class GemmaStatementExtractorImpl: GemmaStatementExtractor, Sendable {
     private let contextBuilder = GemmaContextBuilder()
+    private let jsonParser = GemmaStatementJSONParser()
 
     public init() {}
 
@@ -12,9 +19,69 @@ public final class GemmaStatementExtractorImpl: GemmaStatementExtractor, Sendabl
         from text: String,
         currencies: [CurrencyCode]
     ) async throws -> [GemmaExtractedAccount] {
-        let defaultCurrency = currencies.first ?? .inr
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+
+        #if canImport(MLXLMCommon) && canImport(MLXLLM)
+        if await GemmaModelManager.shared.hasModelAvailable {
+            do {
+                let aiAccounts = try await extractWithMLX(from: trimmed, currencies: currencies)
+                if !aiAccounts.isEmpty {
+                    return aiAccounts
+                }
+            } catch {
+                // If on-device inference encounters an error, proceed to heuristic extractor
+                print("[Firred AI] MLX inference fallback triggered: \(error.localizedDescription)")
+            }
+        }
+        #endif
+
+        return extractWithHeuristics(from: trimmed, currencies: currencies)
+    }
+
+    #if canImport(MLXLMCommon) && canImport(MLXLLM)
+    // MARK: - MLX On-Device Inference Engine
+
+    private func extractWithMLX(
+        from text: String,
+        currencies: [CurrencyCode]
+    ) async throws -> [GemmaExtractedAccount] {
         let prompt = contextBuilder.buildStatementExtractionPrompt(rawText: text, activeCurrencies: currencies)
-        _ = prompt // Used for on-device Gemma prompt formatting
+        let container = try await GemmaModelManager.shared.getOrLoadModelContainer()
+
+        let generatedText: String = try await container.perform { context in
+            let userInput = UserInput(prompt: prompt)
+            let input = try await context.processor.prepare(input: userInput)
+
+            var parameters = GenerateParameters()
+            parameters.temperature = 0.0 // Greedy deterministic generation for financial figures
+            parameters.maxTokens = 2048
+
+            var fullText = ""
+            _ = try MLXLMCommon.generate(input: input, parameters: parameters, context: context) { tokens in
+                let chunk = context.tokenizer.decode(tokens: tokens)
+                fullText += chunk
+                return .more
+            }
+            return fullText
+        }
+
+        let fallbackJurisdiction: CountryJurisdiction = currencies.first == .inr ? .india : .unitedStates
+        return jsonParser.parse(
+            response: generatedText,
+            activeCurrencies: currencies,
+            fallbackJurisdiction: fallbackJurisdiction
+        )
+    }
+    #endif
+
+    // MARK: - Deterministic Pattern Matching & Heuristic Fallback
+
+    private func extractWithHeuristics(
+        from text: String,
+        currencies: [CurrencyCode]
+    ) -> [GemmaExtractedAccount] {
+        let defaultCurrency = currencies.first ?? .inr
 
         // Split lines and parse tabular or colon-delimited records
         let lines = text.components(separatedBy: .newlines)
@@ -155,7 +222,6 @@ public final class GemmaStatementExtractorImpl: GemmaStatementExtractor, Sendabl
         let value: Decimal
 
         if numbers.count >= 2 {
-            // Sort by magnitude
             let sorted = numbers.map(\.val).sorted()
             quantity = sorted[0]
             value = sorted[sorted.count - 1]
