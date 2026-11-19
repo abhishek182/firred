@@ -16,6 +16,10 @@ let package = Package(
         .executable(
             name: "FirredApp",
             targets: ["FirredApp"]
+        ),
+        .executable(
+            name: "FirredCLI",
+            targets: ["FirredCLI"]
         )
     ],
     dependencies: [
@@ -35,6 +39,11 @@ let package = Package(
                 .product(name: "MLXLLM", package: "mlx-swift-lm")
             ],
             path: "Sources/FirredApp"
+        ),
+        .executableTarget(
+            name: "FirredCLI",
+            dependencies: ["FirredCore"],
+            path: "Sources/FirredCLI"
         ),
         .testTarget(
             name: "FirredCoreTests",

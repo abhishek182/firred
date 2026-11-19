@@ -6,11 +6,9 @@ public struct INDmoneyCSVParser: Sendable {
 
     public func canParse(csvText: String) -> Bool {
         let normalized = csvText.lowercased()
-        let hasIND = normalized.contains("indmoney") || normalized.contains("ind money")
-        let hasColumns = (normalized.contains("symbol") || normalized.contains("company name") || normalized.contains("fund name")) &&
-                         (normalized.contains("shares") || normalized.contains("units") || normalized.contains("quantity")) &&
-                         (normalized.contains("current value") || normalized.contains("invested amount") || normalized.contains("average price"))
-        return hasIND || hasColumns
+        let hasIND = normalized.contains("indmoney") || normalized.contains("ind money") || normalized.contains("indstocks")
+        let hasDriveWealth = normalized.contains("drivewealth")
+        return hasIND || hasDriveWealth
     }
 
     public func parse(csvText: String, accountName: String = "INDmoney Portfolio") throws -> StatementParseResult {
