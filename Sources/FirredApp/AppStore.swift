@@ -25,39 +25,93 @@ public final class AppStore {
     private let runwayCalculator = CashCushionRunway()
     private let formatter = CurrencyFormatter.shared
 
+    // MARK: - Local Persistence URLs
+    private static var storageDirectory: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = appSupport.appendingPathComponent("Firred", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private static var profileURL: URL {
+        storageDirectory.appendingPathComponent("profile.json")
+    }
+
+    private static var accountsURL: URL {
+        storageDirectory.appendingPathComponent("accounts.json")
+    }
+
+    private static var withdrawalsURL: URL {
+        storageDirectory.appendingPathComponent("withdrawals.json")
+    }
+
     // MARK: - Initialization
     public init(
         profile: UserProfile? = nil,
         accounts: [Account]? = nil,
-        withdrawals: [WithdrawalRecord] = SampleData.withdrawals,
+        withdrawals: [WithdrawalRecord]? = nil,
         converter: CurrencyConverter = CurrencyConverter()
     ) {
-        let isCompletedInDefaults = UserDefaults.standard.bool(forKey: "firred.hasCompletedOnboarding")
-        let resolvedProfile: UserProfile
-        if let profile = profile {
-            resolvedProfile = profile
-        } else if isCompletedInDefaults {
-            resolvedProfile = SampleData.profile
-        } else {
-            var p = SampleData.profile
-            p.hasCompletedOnboarding = false
-            resolvedProfile = p
+        // 1. If explicit profile/accounts provided (previews, test suites), use them directly
+        if let explicitProfile = profile, let explicitAccounts = accounts {
+            self.profile = explicitProfile
+            self.accounts = explicitAccounts
+            self.withdrawals = withdrawals ?? []
+            self.converter = converter
+            self.baseCurrency = explicitProfile.baseCurrency
+            return
         }
 
-        let resolvedAccounts: [Account]
-        if let accounts = accounts {
-            resolvedAccounts = accounts
-        } else if resolvedProfile.hasCompletedOnboarding {
-            resolvedAccounts = SampleData.accounts
-        } else {
-            resolvedAccounts = []
+        // 2. Otherwise load strictly from user's local persistent storage (zero pre-populated mock data)
+        let decoder = JSONDecoder()
+        var loadedProfile: UserProfile?
+        var loadedAccounts: [Account]?
+        var loadedWithdrawals: [WithdrawalRecord]?
+
+        if let data = try? Data(contentsOf: Self.profileURL),
+           let decoded = try? decoder.decode(UserProfile.self, from: data) {
+            loadedProfile = decoded
         }
 
-        self.profile = resolvedProfile
-        self.accounts = resolvedAccounts
-        self.withdrawals = withdrawals
+        if let data = try? Data(contentsOf: Self.accountsURL),
+           let decoded = try? decoder.decode([Account].self, from: data) {
+            loadedAccounts = decoded
+        }
+
+        if let data = try? Data(contentsOf: Self.withdrawalsURL),
+           let decoded = try? decoder.decode([WithdrawalRecord].self, from: data) {
+            loadedWithdrawals = decoded
+        }
+
+        if let prof = loadedProfile, prof.hasCompletedOnboarding {
+            self.profile = prof
+            self.accounts = loadedAccounts ?? []
+            self.withdrawals = loadedWithdrawals ?? []
+            self.baseCurrency = prof.baseCurrency
+        } else {
+            // Fresh installation: strictly empty data, onboarding sheet presented
+            self.profile = UserProfile(
+                name: "",
+                currentAge: 35,
+                lifeExpectancyAge: 90,
+                homeCountry: .india,
+                baseCurrency: .inr,
+                monthlyBaselineExpenseNative: Decimal.zero,
+                activeJurisdictions: [.india],
+                hasCompletedOnboarding: false,
+                targetSWRPercent: 3.25,
+                upperGuardrailPercent: 3.90,
+                lowerGuardrailPercent: 2.60,
+                cashCushionTargetMonths: 30,
+                homeCountryInflationPercent: 6.0,
+                isGemmaAIEnabled: true
+            )
+            self.accounts = []
+            self.withdrawals = []
+            self.baseCurrency = .inr
+        }
+
         self.converter = converter
-        self.baseCurrency = resolvedProfile.baseCurrency
     }
 
     // MARK: - Core Net Worth Calculations
@@ -323,9 +377,8 @@ public final class AppStore {
         var completedProfile = profile
         completedProfile.hasCompletedOnboarding = true
         self.profile = completedProfile
-        if !importedAccounts.isEmpty {
-            self.accounts = importedAccounts
-        }
+        self.accounts = importedAccounts
+        self.withdrawals = []
         self.baseCurrency = completedProfile.baseCurrency
         UserDefaults.standard.set(true, forKey: "firred.hasCompletedOnboarding")
         persist()
@@ -343,7 +396,45 @@ public final class AppStore {
     }
 
     public func persist() {
-        // Stub for persistence, later backed by SwiftData
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+
+        if let profileData = try? encoder.encode(profile) {
+            try? profileData.write(to: Self.profileURL, options: .atomic)
+        }
+        if let accountsData = try? encoder.encode(accounts) {
+            try? accountsData.write(to: Self.accountsURL, options: .atomic)
+        }
+        if let withdrawalsData = try? encoder.encode(withdrawals) {
+            try? withdrawalsData.write(to: Self.withdrawalsURL, options: .atomic)
+        }
+    }
+
+    public func resetAllData() {
+        try? FileManager.default.removeItem(at: Self.profileURL)
+        try? FileManager.default.removeItem(at: Self.accountsURL)
+        try? FileManager.default.removeItem(at: Self.withdrawalsURL)
+        UserDefaults.standard.removeObject(forKey: "firred.hasCompletedOnboarding")
+
+        self.profile = UserProfile(
+            name: "",
+            currentAge: 35,
+            lifeExpectancyAge: 90,
+            homeCountry: .india,
+            baseCurrency: .inr,
+            monthlyBaselineExpenseNative: Decimal.zero,
+            activeJurisdictions: [.india],
+            hasCompletedOnboarding: false,
+            targetSWRPercent: 3.25,
+            upperGuardrailPercent: 3.90,
+            lowerGuardrailPercent: 2.60,
+            cashCushionTargetMonths: 30,
+            homeCountryInflationPercent: 6.0,
+            isGemmaAIEnabled: true
+        )
+        self.accounts = []
+        self.withdrawals = []
+        self.baseCurrency = .inr
     }
 
     public func refreshQuotes() {
