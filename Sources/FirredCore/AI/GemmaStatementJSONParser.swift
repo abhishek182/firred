@@ -77,18 +77,24 @@ public struct GemmaStatementJSONParser: Sendable {
             }
         }
 
-        // Search for outer { ... }
-        if let firstBrace = cleaned.firstIndex(of: "{"),
-           let lastBrace = cleaned.lastIndex(of: "}") ,
-           firstBrace < lastBrace {
-            return String(cleaned[firstBrace...lastBrace])
-        }
+        // Search for outer { ... } or [ ... ], respecting whichever opens first
+        let firstBrace = cleaned.firstIndex(of: "{")
+        let firstBracket = cleaned.firstIndex(of: "[")
 
-        // Search for outer [ ... ]
-        if let firstBracket = cleaned.firstIndex(of: "["),
-           let lastBracket = cleaned.lastIndex(of: "]"),
-           firstBracket < lastBracket {
-            return String(cleaned[firstBracket...lastBracket])
+        if let bracket = firstBracket, let brace = firstBrace {
+            if bracket < brace {
+                if let lastBracket = cleaned.lastIndex(of: "]"), bracket < lastBracket {
+                    return String(cleaned[bracket...lastBracket])
+                }
+            } else {
+                if let lastBrace = cleaned.lastIndex(of: "}"), brace < lastBrace {
+                    return String(cleaned[brace...lastBrace])
+                }
+            }
+        } else if let bracket = firstBracket, let lastBracket = cleaned.lastIndex(of: "]"), bracket < lastBracket {
+            return String(cleaned[bracket...lastBracket])
+        } else if let brace = firstBrace, let lastBrace = cleaned.lastIndex(of: "}"), brace < lastBrace {
+            return String(cleaned[brace...lastBrace])
         }
 
         return nil

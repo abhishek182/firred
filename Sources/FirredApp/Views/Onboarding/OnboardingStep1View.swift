@@ -56,11 +56,8 @@ public struct OnboardingStep1View: View {
                     }
                 )) {
                     ForEach(CountryJurisdiction.allCases.filter { $0 != .global }) { country in
-                        HStack(spacing: 6) {
-                            Text(country.flagEmoji)
-                            Text(country.displayName)
-                        }
-                        .tag(country)
+                        Text("\(country.flagEmoji) \(country.displayName)")
+                            .tag(country)
                     }
                 }
                 .pickerStyle(.menu)

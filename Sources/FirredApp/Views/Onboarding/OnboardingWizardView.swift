@@ -106,14 +106,26 @@ public struct OnboardingWizardView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 12)
+                    .disabled(onboardingStore.extractionPhase == .extracting)
 
                     // Finish
                     Button(action: {
-                        onboardingStore.finishOnboarding(appStore: appStore)
+                        Task {
+                            await onboardingStore.finishOnboarding(appStore: appStore)
+                        }
                     }) {
                         HStack(spacing: 4) {
-                            Image(systemName: "checkmark.circle.fill")
-                            Text("Complete Setup")
+                            if onboardingStore.extractionPhase == .extracting {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text("Extracting…")
+                            } else if onboardingStore.hasUnextractedFiles {
+                                Image(systemName: "sparkles")
+                                Text("Extract & Complete")
+                            } else {
+                                Image(systemName: "checkmark.circle.fill")
+                                Text("Complete Setup")
+                            }
                         }
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white)
@@ -121,7 +133,9 @@ public struct OnboardingWizardView: View {
                         .padding(.vertical, 8)
                         .background(
                             LinearGradient(
-                                colors: [Color.emerald, Color(hex: "059669")],
+                                colors: onboardingStore.hasUnextractedFiles
+                                    ? [Color.amber, Color(hex: "f97316")]
+                                    : [Color.emerald, Color(hex: "059669")],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )

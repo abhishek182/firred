@@ -36,7 +36,10 @@ let package = Package(
             dependencies: [
                 "FirredCore"
             ],
-            path: "Sources/FirredApp"
+            path: "Sources/FirredApp",
+            exclude: [
+                "Resources/Models"
+            ]
         ),
         .executableTarget(
             name: "FirredCLI",

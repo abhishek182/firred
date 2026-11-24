@@ -8,7 +8,8 @@ public struct INDmoneyCSVParser: Sendable {
         let normalized = csvText.lowercased()
         let hasIND = normalized.contains("indmoney") || normalized.contains("ind money") || normalized.contains("indstocks")
         let hasDriveWealth = normalized.contains("drivewealth")
-        return hasIND || hasDriveWealth
+        let hasINDColumns = normalized.contains("company name") && normalized.contains("average price") && (normalized.contains("shares") || normalized.contains("units"))
+        return hasIND || hasDriveWealth || hasINDColumns
     }
 
     public func parse(csvText: String, accountName: String = "INDmoney Portfolio") throws -> StatementParseResult {

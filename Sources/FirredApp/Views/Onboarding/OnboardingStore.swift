@@ -142,19 +142,33 @@ public final class OnboardingStore {
         }
     }
 
+    /// Whether staged files exist that haven't been extracted yet.
+    public var hasUnextractedFiles: Bool {
+        !stagedFiles.isEmpty && extractionPhase == .dropZone
+    }
+
     // MARK: - Staged Files Management
 
     public func addFiles(_ urls: [URL]) {
         for url in urls {
+            // Start security-scoped access for sandbox URLs (drag & drop)
+            let didAccess = url.startAccessingSecurityScopedResource()
+            defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+
             let ext = url.pathExtension.lowercased()
             guard ["pdf", "csv", "xlsx", "txt"].contains(ext) else { continue }
             if stagedFiles.contains(where: { $0.url == url }) { continue }
 
+            // Read file data immediately while we have security-scoped access
+            // so we don't lose sandbox permission later during async extraction
             let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
             let isPDF = ext == "pdf"
 
+            // Copy file to a stable temp location we always have access to
+            let stableURL = copyToStagingDirectory(url)
+
             stagedFiles.append(StagedStatementFile(
-                url: url,
+                url: stableURL,
                 fileName: url.lastPathComponent,
                 fileExtension: ext,
                 fileSize: size,
@@ -162,6 +176,28 @@ public final class OnboardingStore {
                 password: "",
                 isPasswordProtected: isPDF // Prompt for password if PDF
             ))
+        }
+    }
+
+    /// Copies a file to a staging directory inside Application Support/Firred/staging/
+    /// to ensure we retain read access regardless of sandbox scoping.
+    private func copyToStagingDirectory(_ sourceURL: URL) -> URL {
+        let stagingDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Firred", isDirectory: true)
+            .appendingPathComponent("staging", isDirectory: true)
+        try? FileManager.default.createDirectory(at: stagingDir, withIntermediateDirectories: true)
+
+        let destURL = stagingDir.appendingPathComponent(UUID().uuidString + "_" + sourceURL.lastPathComponent)
+        do {
+            // Start security-scoped access for the source
+            let didAccess = sourceURL.startAccessingSecurityScopedResource()
+            defer { if didAccess { sourceURL.stopAccessingSecurityScopedResource() } }
+            try FileManager.default.copyItem(at: sourceURL, to: destURL)
+            return destURL
+        } catch {
+            // If copy fails, return the original URL and hope for the best
+            print("[Firred] Failed to copy staged file: \(error.localizedDescription)")
+            return sourceURL
         }
     }
 
@@ -215,6 +251,7 @@ public final class OnboardingStore {
                 }
             } catch {
                 // If deterministic parsing failed or password error, fall through to Gemma
+                print("[Firred] Deterministic parse failed for \(file.fileName): \(error.localizedDescription)")
             }
 
             // Stage 2: Gemma extractor fallback if format unrecognized or generic
@@ -275,7 +312,9 @@ public final class OnboardingStore {
                             }
                         }
                     } catch {
-                        // AI extraction failed on this file
+                        // AI extraction failed on this file — report to user
+                        print("[Firred] AI extraction failed for \(file.fileName): \(error.localizedDescription)")
+                        errorMessage = "AI extraction failed for \(file.fileName): \(error.localizedDescription)"
                     }
                 }
             }
@@ -350,13 +389,29 @@ public final class OnboardingStore {
 
     // MARK: - Finish Onboarding
 
-    public func finishOnboarding(appStore: AppStore) {
+    public func finishOnboarding(appStore: AppStore) async {
+        // If user has staged files but hasn't extracted yet, auto-run extraction first
+        if hasUnextractedFiles {
+            let extractor = GemmaStatementExtractorImpl()
+            await runExtraction(extractor: extractor)
+        }
+
         let profile = draft.toUserProfile()
         appStore.completeOnboarding(profile: profile, importedAccounts: importedAccounts)
+        cleanupStagingDirectory()
     }
 
     public func skipStatementsAndFinish(appStore: AppStore) {
         let profile = draft.toUserProfile()
         appStore.completeOnboarding(profile: profile, importedAccounts: [])
+        cleanupStagingDirectory()
+    }
+
+    /// Removes the temporary staging directory after onboarding completes.
+    private func cleanupStagingDirectory() {
+        let stagingDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Firred", isDirectory: true)
+            .appendingPathComponent("staging", isDirectory: true)
+        try? FileManager.default.removeItem(at: stagingDir)
     }
 }
