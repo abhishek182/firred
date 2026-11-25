@@ -169,6 +169,60 @@ public final class AppStore {
         return NSDecimalNumber(decimal: ratio).doubleValue
     }
 
+    // MARK: - Global Jurisdiction & Liquidity Tier Breakdowns
+
+    /// Total assets held in the user's configured home country jurisdiction (in base currency).
+    public var domesticAssetsBase: Decimal {
+        let home = profile.homeCountry
+        return accounts.reduce(Decimal.zero) { sum, account in
+            if account.holdings.isEmpty {
+                guard account.jurisdiction == home else { return sum }
+                return sum + converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: baseCurrency)
+            } else {
+                let matching = account.holdings
+                    .filter { $0.jurisdiction == home }
+                    .reduce(Decimal.zero) { hSum, h in
+                        hSum + converter.convert(amount: h.marketValueNative, from: h.nativeCurrency, to: baseCurrency)
+                    }
+                return sum + matching
+            }
+        }
+    }
+
+    /// Total assets held offshore outside the user's home country jurisdiction (in base currency).
+    public var offshoreAssetsBase: Decimal {
+        max(Decimal.zero, totalNetWorthInBaseCurrency - domesticAssetsBase)
+    }
+
+    public var domesticPercentage: Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        return NSDecimalNumber(decimal: (domesticAssetsBase / total) * 100).doubleValue
+    }
+
+    public var offshorePercentage: Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        return NSDecimalNumber(decimal: (offshoreAssetsBase / total) * 100).doubleValue
+    }
+
+    /// Total balance in base currency for a specific liquidity tier.
+    public func balanceInBaseCurrency(forTier tier: LiquidityTier) -> Decimal {
+        accounts
+            .filter { $0.liquidityTier == tier }
+            .reduce(Decimal.zero) { sum, account in
+                sum + converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: baseCurrency)
+            }
+    }
+
+    /// Percentage of total portfolio in a specific liquidity tier.
+    public func percentage(forTier tier: LiquidityTier) -> Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        let tierBalance = balanceInBaseCurrency(forTier: tier)
+        return NSDecimalNumber(decimal: (tierBalance / total) * 100).doubleValue
+    }
+
     // MARK: - Decumulation & Safe Withdrawal Rates
 
     /// Monthly baseline essential living expense converted to base currency.
