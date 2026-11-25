@@ -370,6 +370,20 @@ public final class AppStore {
 
     public func addWithdrawal(_ record: WithdrawalRecord) {
         withdrawals.insert(record, at: 0)
+        withdrawals.sort { $0.date > $1.date }
+        persist()
+    }
+
+    public func updateWithdrawal(_ record: WithdrawalRecord) {
+        if let index = withdrawals.firstIndex(where: { $0.id == record.id }) {
+            withdrawals[index] = record
+            withdrawals.sort { $0.date > $1.date }
+            persist()
+        }
+    }
+
+    public func deleteWithdrawal(id: UUID) {
+        withdrawals.removeAll { $0.id == id }
         persist()
     }
 
