@@ -16,9 +16,15 @@ let package = Package(
         .executable(
             name: "FirredApp",
             targets: ["FirredApp"]
+        ),
+        .executable(
+            name: "FirredCLI",
+            targets: ["FirredCLI"]
         )
     ],
-    dependencies: [],
+    dependencies: [
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "3.32.3")
+    ],
     targets: [
         .target(
             name: "FirredCore",
@@ -27,8 +33,18 @@ let package = Package(
         ),
         .executableTarget(
             name: "FirredApp",
+            dependencies: [
+                "FirredCore"
+            ],
+            path: "Sources/FirredApp",
+            exclude: [
+                "Resources/Models"
+            ]
+        ),
+        .executableTarget(
+            name: "FirredCLI",
             dependencies: ["FirredCore"],
-            path: "Sources/FirredApp"
+            path: "Sources/FirredCLI"
         ),
         .testTarget(
             name: "FirredCoreTests",

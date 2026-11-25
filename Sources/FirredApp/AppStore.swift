@@ -25,18 +25,93 @@ public final class AppStore {
     private let runwayCalculator = CashCushionRunway()
     private let formatter = CurrencyFormatter.shared
 
+    // MARK: - Local Persistence URLs
+    private static var storageDirectory: URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = appSupport.appendingPathComponent("Firred", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private static var profileURL: URL {
+        storageDirectory.appendingPathComponent("profile.json")
+    }
+
+    private static var accountsURL: URL {
+        storageDirectory.appendingPathComponent("accounts.json")
+    }
+
+    private static var withdrawalsURL: URL {
+        storageDirectory.appendingPathComponent("withdrawals.json")
+    }
+
     // MARK: - Initialization
     public init(
-        profile: UserProfile = SampleData.profile,
-        accounts: [Account] = SampleData.accounts,
-        withdrawals: [WithdrawalRecord] = SampleData.withdrawals,
+        profile: UserProfile? = nil,
+        accounts: [Account]? = nil,
+        withdrawals: [WithdrawalRecord]? = nil,
         converter: CurrencyConverter = CurrencyConverter()
     ) {
-        self.profile = profile
-        self.accounts = accounts
-        self.withdrawals = withdrawals
+        // 1. If explicit profile/accounts provided (previews, test suites), use them directly
+        if let explicitProfile = profile, let explicitAccounts = accounts {
+            self.profile = explicitProfile
+            self.accounts = explicitAccounts
+            self.withdrawals = withdrawals ?? []
+            self.converter = converter
+            self.baseCurrency = explicitProfile.baseCurrency
+            return
+        }
+
+        // 2. Otherwise load strictly from user's local persistent storage (zero pre-populated mock data)
+        let decoder = JSONDecoder()
+        var loadedProfile: UserProfile?
+        var loadedAccounts: [Account]?
+        var loadedWithdrawals: [WithdrawalRecord]?
+
+        if let data = try? Data(contentsOf: Self.profileURL),
+           let decoded = try? decoder.decode(UserProfile.self, from: data) {
+            loadedProfile = decoded
+        }
+
+        if let data = try? Data(contentsOf: Self.accountsURL),
+           let decoded = try? decoder.decode([Account].self, from: data) {
+            loadedAccounts = decoded
+        }
+
+        if let data = try? Data(contentsOf: Self.withdrawalsURL),
+           let decoded = try? decoder.decode([WithdrawalRecord].self, from: data) {
+            loadedWithdrawals = decoded
+        }
+
+        if let prof = loadedProfile, prof.hasCompletedOnboarding {
+            self.profile = prof
+            self.accounts = loadedAccounts ?? []
+            self.withdrawals = loadedWithdrawals ?? []
+            self.baseCurrency = prof.baseCurrency
+        } else {
+            // Fresh installation: strictly empty data, onboarding sheet presented
+            self.profile = UserProfile(
+                name: "",
+                currentAge: 35,
+                lifeExpectancyAge: 90,
+                homeCountry: .india,
+                baseCurrency: .inr,
+                monthlyBaselineExpenseNative: Decimal.zero,
+                activeJurisdictions: [.india],
+                hasCompletedOnboarding: false,
+                targetSWRPercent: 3.25,
+                upperGuardrailPercent: 3.90,
+                lowerGuardrailPercent: 2.60,
+                cashCushionTargetMonths: 30,
+                homeCountryInflationPercent: 6.0,
+                isGemmaAIEnabled: true
+            )
+            self.accounts = []
+            self.withdrawals = []
+            self.baseCurrency = .inr
+        }
+
         self.converter = converter
-        self.baseCurrency = profile.baseCurrency
     }
 
     // MARK: - Core Net Worth Calculations
@@ -92,6 +167,60 @@ public final class AppStore {
         guard total > 0 else { return 0.0 }
         let ratio = (liquidNetWorthInBaseCurrency / total) * 100
         return NSDecimalNumber(decimal: ratio).doubleValue
+    }
+
+    // MARK: - Global Jurisdiction & Liquidity Tier Breakdowns
+
+    /// Total assets held in the user's configured home country jurisdiction (in base currency).
+    public var domesticAssetsBase: Decimal {
+        let home = profile.homeCountry
+        return accounts.reduce(Decimal.zero) { sum, account in
+            if account.holdings.isEmpty {
+                guard account.jurisdiction == home else { return sum }
+                return sum + converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: baseCurrency)
+            } else {
+                let matching = account.holdings
+                    .filter { $0.jurisdiction == home }
+                    .reduce(Decimal.zero) { hSum, h in
+                        hSum + converter.convert(amount: h.marketValueNative, from: h.nativeCurrency, to: baseCurrency)
+                    }
+                return sum + matching
+            }
+        }
+    }
+
+    /// Total assets held offshore outside the user's home country jurisdiction (in base currency).
+    public var offshoreAssetsBase: Decimal {
+        max(Decimal.zero, totalNetWorthInBaseCurrency - domesticAssetsBase)
+    }
+
+    public var domesticPercentage: Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        return NSDecimalNumber(decimal: (domesticAssetsBase / total) * 100).doubleValue
+    }
+
+    public var offshorePercentage: Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        return NSDecimalNumber(decimal: (offshoreAssetsBase / total) * 100).doubleValue
+    }
+
+    /// Total balance in base currency for a specific liquidity tier.
+    public func balanceInBaseCurrency(forTier tier: LiquidityTier) -> Decimal {
+        accounts
+            .filter { $0.liquidityTier == tier }
+            .reduce(Decimal.zero) { sum, account in
+                sum + converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: baseCurrency)
+            }
+    }
+
+    /// Percentage of total portfolio in a specific liquidity tier.
+    public func percentage(forTier tier: LiquidityTier) -> Double {
+        let total = totalNetWorthInBaseCurrency
+        guard total > 0 else { return 0.0 }
+        let tierBalance = balanceInBaseCurrency(forTier: tier)
+        return NSDecimalNumber(decimal: (tierBalance / total) * 100).doubleValue
     }
 
     // MARK: - Decumulation & Safe Withdrawal Rates
@@ -295,6 +424,85 @@ public final class AppStore {
 
     public func addWithdrawal(_ record: WithdrawalRecord) {
         withdrawals.insert(record, at: 0)
+        withdrawals.sort { $0.date > $1.date }
+        persist()
+    }
+
+    public func updateWithdrawal(_ record: WithdrawalRecord) {
+        if let index = withdrawals.firstIndex(where: { $0.id == record.id }) {
+            withdrawals[index] = record
+            withdrawals.sort { $0.date > $1.date }
+            persist()
+        }
+    }
+
+    public func deleteWithdrawal(id: UUID) {
+        withdrawals.removeAll { $0.id == id }
+        persist()
+    }
+
+    public func completeOnboarding(profile: UserProfile, importedAccounts: [Account]) {
+        var completedProfile = profile
+        completedProfile.hasCompletedOnboarding = true
+        self.profile = completedProfile
+        self.accounts = importedAccounts
+        self.withdrawals = []
+        self.baseCurrency = completedProfile.baseCurrency
+        UserDefaults.standard.set(true, forKey: "firred.hasCompletedOnboarding")
+        persist()
+    }
+
+    public func addAccount(_ account: Account) {
+        accounts.append(account)
+        persist()
+    }
+
+    public func updateProfile(_ newProfile: UserProfile) {
+        self.profile = newProfile
+        self.baseCurrency = newProfile.baseCurrency
+        persist()
+    }
+
+    public func persist() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+
+        if let profileData = try? encoder.encode(profile) {
+            try? profileData.write(to: Self.profileURL, options: .atomic)
+        }
+        if let accountsData = try? encoder.encode(accounts) {
+            try? accountsData.write(to: Self.accountsURL, options: .atomic)
+        }
+        if let withdrawalsData = try? encoder.encode(withdrawals) {
+            try? withdrawalsData.write(to: Self.withdrawalsURL, options: .atomic)
+        }
+    }
+
+    public func resetAllData() {
+        try? FileManager.default.removeItem(at: Self.profileURL)
+        try? FileManager.default.removeItem(at: Self.accountsURL)
+        try? FileManager.default.removeItem(at: Self.withdrawalsURL)
+        UserDefaults.standard.removeObject(forKey: "firred.hasCompletedOnboarding")
+
+        self.profile = UserProfile(
+            name: "",
+            currentAge: 35,
+            lifeExpectancyAge: 90,
+            homeCountry: .india,
+            baseCurrency: .inr,
+            monthlyBaselineExpenseNative: Decimal.zero,
+            activeJurisdictions: [.india],
+            hasCompletedOnboarding: false,
+            targetSWRPercent: 3.25,
+            upperGuardrailPercent: 3.90,
+            lowerGuardrailPercent: 2.60,
+            cashCushionTargetMonths: 30,
+            homeCountryInflationPercent: 6.0,
+            isGemmaAIEnabled: true
+        )
+        self.accounts = []
+        self.withdrawals = []
+        self.baseCurrency = .inr
     }
 
     public func refreshQuotes() {

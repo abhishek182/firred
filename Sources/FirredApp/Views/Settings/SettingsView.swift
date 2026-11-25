@@ -67,17 +67,33 @@ public struct SettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .insetPanel()
 
-                    Button(action: {}) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "square.and.arrow.up")
-                            Text("Export Encrypted Backup JSON")
+                    HStack(spacing: 12) {
+                        Button(action: {}) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "square.and.arrow.up")
+                                Text("Export Encrypted Backup JSON")
+                            }
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(theme.textPrimary)
                         }
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .tactile3DCard()
+
+                        Button(action: {
+                            store.resetAllData()
+                        }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "arrow.counterclockwise")
+                                Text("Reset Data & Rerun Onboarding")
+                            }
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(ThemeTokens.roseAccent)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .tactile3DCard()
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .tactile3DCard()
                 }
                 .padding(20)
                 .tactile3DCard()

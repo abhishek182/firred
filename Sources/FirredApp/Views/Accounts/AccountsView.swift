@@ -30,12 +30,33 @@ public struct AccountsView: View {
                         .tactile3DCard()
                 }
 
-                VStack(spacing: 12) {
-                    AccountRowView(name: "Zerodha Broking", jurisdiction: "India (IN)", type: "Taxable Equity & MF", balance: "₹4,25,00,000", tier: "Tier 3 (Growth)")
-                    AccountRowView(name: "Charles Schwab Brokerage", jurisdiction: "US (US)", type: "US Equities (VTI/QQQ)", balance: "$373,652", tier: "Tier 3 (Growth)")
-                    AccountRowView(name: "Interactive Brokers", jurisdiction: "Ireland (IE)", type: "UCITS ETF (VWRA)", balance: "$215,568", tier: "Tier 3 (Growth)")
-                    AccountRowView(name: "Public Provident Fund (PPF)", jurisdiction: "India (IN)", type: "Tax-Exempt Debt", balance: "₹35,00,000", tier: "Tier 2 (Fixed Income)")
-                    AccountRowView(name: "HDFC Bank Savings & Liquid", jurisdiction: "India (IN)", type: "Cash Runway", balance: "₹48,00,000", tier: "Tier 1 (Cash Runway)")
+                if store.accounts.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "tray")
+                            .font(.system(size: 36))
+                            .foregroundStyle(theme.textSecondary)
+                        Text("No accounts imported yet")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(theme.textPrimary)
+                        Text("Import statements via Onboarding or add an account manually.")
+                            .font(.caption)
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(40)
+                    .tactile3DCard()
+                } else {
+                    VStack(spacing: 12) {
+                        ForEach(store.accounts) { account in
+                            AccountRowView(
+                                name: account.name,
+                                jurisdiction: "\(account.jurisdiction.displayName) (\(account.jurisdiction.rawValue))",
+                                type: account.primaryCategory.displayName,
+                                balance: store.formatMoney(account.totalBalanceNative, in: account.nativeCurrency),
+                                tier: "Tier \(account.liquidityTier.rawValue) (\(account.liquidityTier.label))"
+                            )
+                        }
+                    }
                 }
             }
             .padding(28)

@@ -7,10 +7,10 @@ public struct ZerodhaCSVParser: Sendable {
     public func canParse(csvText: String) -> Bool {
         let normalized = csvText.lowercased()
         let containsInstrument = normalized.contains("instrument")
-        let containsISIN = normalized.contains("isin")
-        let containsQty = normalized.contains("quantity")
-        let containsAvgPrice = normalized.contains("average price") || normalized.contains("avg price")
-        return containsInstrument && containsISIN && containsQty && containsAvgPrice
+        let containsConsole = normalized.contains("isin") && (normalized.contains("quantity") || normalized.contains("qty"))
+        let containsKite = (normalized.contains("qty.") || normalized.contains("qty")) &&
+                           (normalized.contains("avg. cost") || normalized.contains("avg cost") || normalized.contains("ltp"))
+        return containsInstrument && (containsConsole || containsKite)
     }
 
     public func parse(csvText: String, accountName: String = "Zerodha Demat") throws -> StatementParseResult {
@@ -27,15 +27,15 @@ public struct ZerodhaCSVParser: Sendable {
         let headerRow = parseCSVLine(lines[0])
         var colMap: [String: Int] = [:]
         for (idx, col) in headerRow.enumerated() {
-            let key = col.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let key = col.trimmingCharacters(in: CharacterSet(charactersIn: "\"").union(.whitespacesAndNewlines)).lowercased()
             colMap[key] = idx
         }
 
         let instrumentIdx = colMap["instrument"]
         let isinIdx = colMap["isin"]
-        let qtyIdx = colMap["quantity available"] ?? colMap["quantity"]
-        let avgPriceIdx = colMap["average price"] ?? colMap["avg. price"] ?? colMap["avg price"]
-        let lastPriceIdx = colMap["previous closing price"] ?? colMap["last price"] ?? colMap["close price"] ?? colMap["current price"]
+        let qtyIdx = colMap["quantity available"] ?? colMap["quantity"] ?? colMap["qty."] ?? colMap["qty"]
+        let avgPriceIdx = colMap["average price"] ?? colMap["avg. price"] ?? colMap["avg price"] ?? colMap["avg. cost"] ?? colMap["avg cost"]
+        let lastPriceIdx = colMap["previous closing price"] ?? colMap["last price"] ?? colMap["close price"] ?? colMap["current price"] ?? colMap["ltp"]
 
         guard let instIdx = instrumentIdx, let qIdx = qtyIdx, let avgIdx = avgPriceIdx else {
             throw StatementParseError.invalidHeader("Missing required Zerodha columns: Instrument, Quantity, Average Price")
@@ -61,12 +61,19 @@ public struct ZerodhaCSVParser: Sendable {
             let avgCost = Decimal(string: avgPriceStr) ?? Decimal.zero
             let currentPrice = Decimal(string: lastPriceStr) ?? avgCost
 
-            let isMF = (isin?.starts(with: "INF") == true) || instrument.uppercased().contains("MF")
-            let isGold = instrument.uppercased().contains("GOLD") || instrument.uppercased().contains("SGB")
+            let upperInst = instrument.uppercased()
+            let isMF = (isin?.starts(with: "INF") == true) || upperInst.contains("MF") || upperInst.contains("MUTUAL FUND")
+            let isSGB = upperInst.contains("SGB") || upperInst.hasPrefix("SGB")
+            let isGold = upperInst.contains("GOLD") || isSGB
+            let isGovtSec = upperInst.hasSuffix("-GS") || upperInst.hasSuffix("-TB") || upperInst.contains("GSEC")
 
             let category: InstrumentCategory
-            if isGold {
-                category = instrument.uppercased().contains("SGB") ? .inSGB : .preciousMetals
+            if isSGB {
+                category = .inSGB
+            } else if isGold {
+                category = .preciousMetals
+            } else if isGovtSec {
+                category = .inFixedDeposit
             } else if isMF {
                 category = .inMutualFundDirect
             } else {

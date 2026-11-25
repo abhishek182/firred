@@ -32,8 +32,22 @@ public struct RecentWithdrawalLedgerCard: View {
             }
 
             // Entries List
-            VStack(spacing: 8) {
-                ForEach(store.withdrawals.prefix(3)) { record in
+            if store.withdrawals.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "tray")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondary)
+                    Text("No withdrawals logged yet. Use Withdrawal Ledger to add entries.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(12)
+                .background(Color.secondary.opacity(0.05))
+                .cornerRadius(10)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(store.withdrawals.prefix(3)) { record in
                     HStack(spacing: 12) {
                         // Badge
                         ZStack {
@@ -85,6 +99,7 @@ public struct RecentWithdrawalLedgerCard: View {
                     )
                 }
             }
+        }
         }
         .padding(18)
         .tactile3DCard()

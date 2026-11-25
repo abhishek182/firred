@@ -10,3 +10,14 @@ DerivedData/
 .DS_Store
 *.swp
 *~
+
+# AI Model Weights & Bundled Binaries (Never track in Git)
+Sources/FirredApp/Resources/Models/
+*.safetensors
+*.gguf
+*.bin
+*.metallib
+
+# Sample investment files
+samples/
+samples/*
