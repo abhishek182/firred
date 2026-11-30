@@ -13,6 +13,8 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
     public var holdings: [Holding]
     /// Optional direct account balance override when tracking account-level value without individual holdings.
     public var manualBalanceNative: Decimal?
+    /// Optional real-estate-specific metadata when this account represents a physical property asset.
+    public var realEstateDetails: RealEstateDetails?
 
     public init(
         id: UUID = UUID(),
@@ -24,7 +26,8 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
         liquidityTier: LiquidityTier,
         isLiquidForFIRE: Bool = true,
         holdings: [Holding] = [],
-        manualBalanceNative: Decimal? = nil
+        manualBalanceNative: Decimal? = nil,
+        realEstateDetails: RealEstateDetails? = nil
     ) {
         self.id = id
         self.name = name
@@ -36,6 +39,7 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
         self.isLiquidForFIRE = isLiquidForFIRE
         self.holdings = holdings
         self.manualBalanceNative = manualBalanceNative
+        self.realEstateDetails = realEstateDetails
     }
 
     /// Account balance in its native currency (uses direct balance if set, otherwise sums holdings).
