@@ -40,7 +40,7 @@ public struct GuardrailBannerView: View {
                 Circle()
                     .fill(statusColor.opacity(0.15))
                     .frame(width: 40, height: 40)
-                Image(systemName: status == .capitalPreservationTriggered ? "exclamationmark.triangle.fill" : "shield.checkmark.fill")
+                Image(systemName: status == .capitalPreservationTriggered ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
                     .font(.system(size: 20))
                     .foregroundStyle(statusColor)
             }
