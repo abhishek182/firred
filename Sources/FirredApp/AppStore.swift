@@ -357,7 +357,15 @@ public final class AppStore {
             }
         let cashPct = NSDecimalNumber(decimal: (cashAmt / total) * 100).doubleValue
 
-        return [
+        // 5. Real Estate Equity (if present)
+        let realEstateAmt = accounts
+            .filter { $0.primaryCategory == .realEstate }
+            .reduce(Decimal.zero) { sum, acc in
+                sum + converter.convert(amount: acc.totalBalanceNative, from: acc.nativeCurrency, to: baseCurrency)
+            }
+        let realEstatePct = NSDecimalNumber(decimal: (realEstateAmt / total) * 100).doubleValue
+
+        var slices = [
             AssetAllocationSlice(
                 name: "🇺🇸 US Equities (VTI, QQQ, Brokerage & Roth)",
                 category: .usStockOrETF,
@@ -391,6 +399,21 @@ public final class AppStore {
                 colorHex: "10b981"
             )
         ]
+
+        if realEstateAmt > 0 {
+            slices.append(
+                AssetAllocationSlice(
+                    name: "🏠 Real Estate (Illiquid Equity)",
+                    category: .realEstate,
+                    jurisdiction: profile.homeCountry,
+                    amountBase: realEstateAmt,
+                    percentage: realEstatePct,
+                    colorHex: "8b5cf6"
+                )
+            )
+        }
+
+        return slices
     }
 
     // MARK: - Actions & Mutations
