@@ -175,7 +175,7 @@ public final class AppStore {
     public var domesticAssetsBase: Decimal {
         let home = profile.homeCountry
         return accounts.reduce(Decimal.zero) { sum, account in
-            if account.holdings.isEmpty {
+            if account.manualBalanceNative != nil || account.holdings.isEmpty {
                 guard account.jurisdiction == home else { return sum }
                 return sum + converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: baseCurrency)
             } else {
@@ -457,6 +457,40 @@ public final class AppStore {
     public func addAccount(_ account: Account) {
         accounts.append(account)
         persist()
+    }
+
+    public func updateAccount(_ account: Account) {
+        if let index = accounts.firstIndex(where: { $0.id == account.id }) {
+            accounts[index] = account
+            persist()
+        }
+    }
+
+    public func deleteAccount(id: UUID) {
+        accounts.removeAll { $0.id == id }
+        persist()
+    }
+
+    public func addHolding(_ holding: Holding, toAccountId accountId: UUID) {
+        if let index = accounts.firstIndex(where: { $0.id == accountId }) {
+            accounts[index].holdings.append(holding)
+            persist()
+        }
+    }
+
+    public func updateHolding(_ holding: Holding, inAccountId accountId: UUID) {
+        if let accountIndex = accounts.firstIndex(where: { $0.id == accountId }),
+           let holdingIndex = accounts[accountIndex].holdings.firstIndex(where: { $0.id == holding.id }) {
+            accounts[accountIndex].holdings[holdingIndex] = holding
+            persist()
+        }
+    }
+
+    public func deleteHolding(id holdingId: UUID, fromAccountId accountId: UUID) {
+        if let accountIndex = accounts.firstIndex(where: { $0.id == accountId }) {
+            accounts[accountIndex].holdings.removeAll { $0.id == holdingId }
+            persist()
+        }
     }
 
     public func updateProfile(_ newProfile: UserProfile) {
