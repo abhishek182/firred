@@ -1,7 +1,7 @@
 import Foundation
 
 /// Realizable liquidity classification for early retirement asset buffers.
-public enum LiquidityTier: Int, Codable, Sendable, Comparable, Identifiable {
+public enum LiquidityTier: Int, Codable, Sendable, Comparable, CaseIterable, Identifiable {
     /// Immediate cash / instant access (Checking, High-Yield Savings, Liquid Funds).
     case instant = 0
     /// Standard settlement within 1-3 business days (Taxable Brokerage, Open-ended Direct MFs).

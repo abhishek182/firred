@@ -11,6 +11,8 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
     public var liquidityTier: LiquidityTier
     public var isLiquidForFIRE: Bool
     public var holdings: [Holding]
+    /// Optional direct account balance override when tracking account-level value without individual holdings.
+    public var manualBalanceNative: Decimal?
 
     public init(
         id: UUID = UUID(),
@@ -21,7 +23,8 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
         primaryCategory: InstrumentCategory,
         liquidityTier: LiquidityTier,
         isLiquidForFIRE: Bool = true,
-        holdings: [Holding] = []
+        holdings: [Holding] = [],
+        manualBalanceNative: Decimal? = nil
     ) {
         self.id = id
         self.name = name
@@ -32,10 +35,14 @@ public struct Account: Codable, Sendable, Identifiable, Equatable {
         self.liquidityTier = liquidityTier
         self.isLiquidForFIRE = isLiquidForFIRE
         self.holdings = holdings
+        self.manualBalanceNative = manualBalanceNative
     }
 
-    /// Aggregate market value of all holdings in the account's native currency.
+    /// Account balance in its native currency (uses direct balance if set, otherwise sums holdings).
     public var totalBalanceNative: Decimal {
-        holdings.reduce(Decimal.zero) { $0 + $1.marketValueNative }
+        if let manualBalanceNative {
+            return manualBalanceNative
+        }
+        return holdings.reduce(Decimal.zero) { $0 + $1.marketValueNative }
     }
 }
