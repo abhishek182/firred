@@ -50,7 +50,7 @@ public struct SidebarView: View {
                 SidebarNavItem(id: "cockpit", title: "Cockpit", icon: "square.grid.2x2.fill", selectedTab: $selectedTab)
                 SidebarNavItem(id: "accounts", title: "Accounts & Assets", icon: "wallet.pass.fill", selectedTab: $selectedTab)
                 SidebarNavItem(id: "withdrawals", title: "Withdrawal Ledger", icon: "arrow.up.right.circle.fill", selectedTab: $selectedTab)
-                SidebarNavItem(id: "guardrails", title: "Guardrails", icon: "shield.checkmark.fill", selectedTab: $selectedTab)
+                SidebarNavItem(id: "guardrails", title: "Guardrails", icon: "checkmark.shield.fill", selectedTab: $selectedTab)
                 SidebarNavItem(id: "simulations", title: "Monte Carlo Tests", icon: "chart.line.uptrend.xyaxis", selectedTab: $selectedTab)
                 SidebarNavItem(id: "settings", title: "Settings & Theme", icon: "gearshape.fill", selectedTab: $selectedTab)
             }

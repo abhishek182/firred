@@ -312,7 +312,9 @@ public final class AppStore {
             currentWithdrawalRate: currentWithdrawalRate,
             targetSWR: profile.targetSWRPercent,
             upperGuardrail: profile.upperGuardrailPercent,
-            lowerGuardrail: profile.lowerGuardrailPercent
+            lowerGuardrail: profile.lowerGuardrailPercent,
+            isCapitalPreservationEnabled: profile.isCapitalPreservationEnabled,
+            isProsperityRuleEnabled: profile.isProsperityRuleEnabled
         )
     }
 

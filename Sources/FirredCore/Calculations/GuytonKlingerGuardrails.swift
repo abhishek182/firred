@@ -34,13 +34,15 @@ public struct GuytonKlingerGuardrails: Sendable {
         currentWithdrawalRate: Double,
         targetSWR: Double,
         upperGuardrail: Double,
-        lowerGuardrail: Double
+        lowerGuardrail: Double,
+        isCapitalPreservationEnabled: Bool = true,
+        isProsperityRuleEnabled: Bool = true
     ) -> GuardrailStatus {
-        if currentWithdrawalRate >= upperGuardrail {
+        if isCapitalPreservationEnabled && currentWithdrawalRate >= upperGuardrail {
             return .capitalPreservationTriggered
-        } else if currentWithdrawalRate >= (targetSWR + (upperGuardrail - targetSWR) * 0.5) {
+        } else if isCapitalPreservationEnabled && currentWithdrawalRate >= (targetSWR + (upperGuardrail - targetSWR) * 0.5) {
             return .caution
-        } else if currentWithdrawalRate <= lowerGuardrail {
+        } else if isProsperityRuleEnabled && currentWithdrawalRate <= lowerGuardrail {
             return .prosperityAllowed
         } else {
             return .safeCorridor
