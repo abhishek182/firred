@@ -34,7 +34,7 @@ Sources/
 ├── FirredApp/
 │   ├── App/FirredApp.swift
 │   ├── AppStore.swift
-│   ├── DesignSystem/    FirredComponents (cards, badges, stat tiles, asset group icons), legacy Tactile3DModifier, CurrencyFormatter
+│   ├── DesignSystem/    FirredComponents (cards, badges, stat tiles, asset group icons), AppTheme, CurrencyFormatter
 │   ├── Services/AI/     GemmaModelManager, GemmaStatementExtractorImpl
 │   └── Views/           MainWindowView, Sidebar, Cockpit, Accounts, Withdrawals, Guardrails,
 │                        Simulations, Settings, Copilot, Onboarding
@@ -78,7 +78,7 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 
 `SettingsView` (Settings window) has General (appearance, main currency, monthly reminder), Profile (name, ages, home country), On-device AI (Gemma toggle, model status) and Data (storage folder, delete all data) tabs, each a grouped `Form`. No export yet.
 
-The design system is moving from `TactileTheme`/`ThemeTokens` (`Tactile3DModifier.swift`) to native controls plus the shared components in `FirredComponents.swift`; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Screens still using the tactile modifiers are migrated one at a time. `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme.
+Every screen uses native controls plus the shared components in `FirredComponents.swift`; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme.
 
 ## Onboarding and statement import
 

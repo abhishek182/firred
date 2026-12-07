@@ -42,6 +42,6 @@ Native macOS first. Firred follows Apple's Human Interface Guidelines and the ma
 
 For empty states use the system `ContentUnavailableView`.
 
-## Migration
+## History
 
-`TactileTheme`, `ThemeTokens`, `.tactile3DCard()`, `.insetPanel()` and `Color(hex:)` are legacy. Each screen moves to the components above in its own change; delete the legacy file once nothing uses it.
+The earlier tactile theme (`TactileTheme`, `ThemeTokens`, 3D card shadows, gradients, `Color(hex:)`) has been removed. Do not reintroduce hardcoded hex colours; use semantic colours, `StatusTone` or `AssetGroup.tint`.

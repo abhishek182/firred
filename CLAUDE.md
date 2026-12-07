@@ -27,7 +27,7 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
   - `Services/AMFIQuoteService` AMFI NAV fetch/parse. `Services/AI/` extractor protocol.
   - `AI/` `GemmaContextBuilder` (prompt) and `GemmaStatementJSONParser` (model output to accounts).
   - `Persistence/FirredModelContainer` SwiftData container with an empty schema; not used by the app yet.
-- **FirredApp** (executable, SwiftUI): `AppStore` (`@Observable @MainActor`, single source of truth, persists JSON), `Views/<Screen>/`, `DesignSystem/` (`FirredComponents` native-style building blocks, legacy tactile theme, `CurrencyFormatter`; rules in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)), `Services/AI/` (MLX model loading and extraction).
+- **FirredApp** (executable, SwiftUI): `AppStore` (`@Observable @MainActor`, single source of truth, persists JSON), `Views/<Screen>/`, `DesignSystem/` (`FirredComponents` native-style building blocks, `AppTheme`, `CurrencyFormatter`; rules in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)), `Services/AI/` (MLX model loading and extraction).
 - **FirredCLI**: parser smoke test over sample files.
 - **FirredCoreTests**: XCTest.
 

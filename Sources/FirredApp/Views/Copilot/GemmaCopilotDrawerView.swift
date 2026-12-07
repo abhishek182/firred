@@ -14,11 +14,7 @@ public struct GemmaCopilotDrawerView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(
-                            LinearGradient(
-                                colors: [Color(hex: "6366f1"), Color(hex: "8b5cf6")],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+                            Color.accentColor
                         )
                         .frame(width: 28, height: 28)
                     Image(systemName: "sparkles")
@@ -31,11 +27,11 @@ public struct GemmaCopilotDrawerView: View {
                         .font(.system(size: 13, weight: .bold))
                     HStack(spacing: 4) {
                         Circle()
-                            .fill(Color(hex: "10b981"))
+                            .fill(StatusTone.positive.color)
                             .frame(width: 6, height: 6)
                         Text("Local Apple Silicon (Air-Gapped)")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Color(hex: "10b981"))
+                            .foregroundStyle(StatusTone.positive.color)
                     }
                 }
 
@@ -60,10 +56,10 @@ public struct GemmaCopilotDrawerView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 6) {
                             Image(systemName: "checkmark.shield.fill")
-                                .foregroundStyle(Color(hex: "6366f1"))
+                                .foregroundStyle(Color.accentColor)
                             Text("Optimal Q4 Decumulation Plan")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color(hex: "818cf8"))
+                                .foregroundStyle(Color.accentColor)
                         }
 
                         Text("Your Current Withdrawal Rate is **\(store.formatPercent(store.currentWithdrawalRate))**, comfortably within the safe corridor below the 3.90% preservation threshold.\n\n**Recommendation:** Pull **\(store.formatCompactMoney(250_000, in: .inr))** from Indian High-Yield Cash reserve for upcoming expenses. US equities are elevated; allow them to compound without foreign repatriation drag.")
@@ -72,11 +68,11 @@ public struct GemmaCopilotDrawerView: View {
                             .lineSpacing(3)
                     }
                     .padding(14)
-                    .background(Color(hex: "6366f1").opacity(0.08))
+                    .background(Color.accentColor.opacity(0.08))
                     .cornerRadius(12)
                     .overlay(
                         RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color(hex: "6366f1").opacity(0.25), lineWidth: 1)
+                            .stroke(Color.accentColor.opacity(0.25), lineWidth: 1)
                     )
 
                     // SRR Defense Card
@@ -125,7 +121,7 @@ public struct GemmaCopilotDrawerView: View {
                     Button(action: { queryText = "" }) {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 16))
-                            .foregroundStyle(Color(hex: "6366f1"))
+                            .foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.plain)
                 }

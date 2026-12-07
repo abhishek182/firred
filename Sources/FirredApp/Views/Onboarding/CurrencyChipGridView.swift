@@ -5,7 +5,6 @@ import FirredCore
 public struct CurrencyChipGridView: View {
     @Binding public var activeCurrencies: Set<CurrencyCode>
     public let baseCurrency: CurrencyCode
-    @Environment(\.colorScheme) var colorScheme
 
     public init(activeCurrencies: Binding<Set<CurrencyCode>>, baseCurrency: CurrencyCode) {
         self._activeCurrencies = activeCurrencies
@@ -13,7 +12,6 @@ public struct CurrencyChipGridView: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         HStack(spacing: 8) {
             ForEach(CurrencyCode.allCases) { currency in
@@ -25,20 +23,20 @@ public struct CurrencyChipGridView: View {
                 }) {
                     HStack(spacing: 5) {
                         Text(currency.symbol)
-                            .font(.system(size: 11, weight: .black, design: .monospaced))
-                            .foregroundStyle(isSelected ? Color.amber : theme.textSecondary)
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
 
                         Text(currency.rawValue)
                             .font(.system(size: 11, weight: isSelected ? .bold : .medium))
-                            .foregroundStyle(isSelected ? theme.textPrimary : theme.textSecondary)
+                            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
 
                         if isBase {
                             Text("Base")
                                 .font(.system(size: 8, weight: .bold))
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1)
-                                .background(Color.amber.opacity(0.2))
-                                .foregroundStyle(Color.amber)
+                                .background(Color.accentColor.opacity(0.2))
+                                .foregroundStyle(Color.accentColor)
                                 .cornerRadius(3)
                         }
                     }
@@ -46,11 +44,11 @@ public struct CurrencyChipGridView: View {
                     .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(isSelected ? theme.selectionBackground : Color.clear)
+                            .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .stroke(isSelected ? Color.amber : theme.cardBorder, lineWidth: 1)
+                            .stroke(isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)

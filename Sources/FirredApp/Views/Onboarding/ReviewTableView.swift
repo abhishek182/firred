@@ -4,25 +4,23 @@ import FirredCore
 /// Table of holdings queued for user review with bulk-action buttons.
 public struct ReviewTableView: View {
     @Bindable public var store: OnboardingStore
-    @Environment(\.colorScheme) var colorScheme
 
     public init(store: OnboardingStore) {
         self.store = store
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Review Extracted Holdings")
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundStyle(theme.textPrimary)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.primary)
 
                     Text("\(store.reviewQueue.count) holdings need classification confirmation")
                         .font(.system(size: 11))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
 
                 Spacer()
@@ -38,7 +36,7 @@ public struct ReviewTableView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color.emerald)
+                        .background(StatusTone.positive.color)
                         .cornerRadius(8)
                     }
                     .buttonStyle(.plain)
@@ -49,10 +47,10 @@ public struct ReviewTableView: View {
                             Text("Keep as Other")
                         }
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -71,7 +69,7 @@ public struct ReviewTableView: View {
                     .frame(width: 160, alignment: .leading)
             }
             .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(theme.textSecondary)
+            .foregroundStyle(Color.secondary)
             .padding(.horizontal, 10)
 
             // Holdings list

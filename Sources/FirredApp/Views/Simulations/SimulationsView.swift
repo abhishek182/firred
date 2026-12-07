@@ -8,17 +8,16 @@ public struct SimulationsView: View {
     public init() {}
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Monte Carlo Stress Tests")
-                        .font(.system(size: 22, weight: .black))
-                        .foregroundStyle(theme.textPrimary)
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Color.primary)
                     Text("10,000 sequence-of-returns simulations with historical crisis replays")
                         .font(.caption)
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
 
                 PreviewNotice("Preview only. The simulation engine isn't built yet, so the figures below are illustrative and not based on your portfolio.")
@@ -26,22 +25,22 @@ public struct SimulationsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("PERCENTILE OUTCOMES OVER 55 YEARS")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                     
                     HStack(spacing: 16) {
                         PercentileCard(label: "90th Percentile (Bull)", value: "₹48.2 Cr", color: Color.green)
-                        PercentileCard(label: "50th Percentile (Median)", value: "₹18.5 Cr", color: Color.amber)
+                        PercentileCard(label: "50th Percentile (Median)", value: "₹18.5 Cr", color: Color.accentColor)
                         PercentileCard(label: "10th Percentile (Bear)", value: "₹6.1 Cr", color: Color.red)
                     }
                 }
                 .padding(20)
-                .tactile3DCard()
+                .firredCard(padding: 0)
 
                 // Historical Crisis Stress-Test Replays
                 VStack(alignment: .leading, spacing: 14) {
                     Text("HISTORICAL CRISIS STRESS-TEST REPLAYS")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
 
                     VStack(spacing: 10) {
                         CrisisReplayRow(crisis: "1929 Great Crash", drawdown: "-86% Equities", recovery: "4.2 Years via Bucket 1", survival: "100% (No forced liquidation)")
@@ -51,7 +50,7 @@ public struct SimulationsView: View {
                     }
                 }
                 .padding(20)
-                .tactile3DCard()
+                .firredCard(padding: 0)
             }
             .padding(28)
         }
@@ -71,15 +70,14 @@ public struct PercentileCard: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.system(size: 10, weight: .bold)).foregroundStyle(theme.textSecondary)
-            Text(value).font(.system(size: 18, weight: .black, design: .monospaced)).foregroundStyle(color)
+            Text(label).font(.system(size: 10, weight: .bold)).foregroundStyle(Color.secondary)
+            Text(value).font(.system(size: 18, weight: .bold, design: .monospaced)).foregroundStyle(color)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .insetPanel()
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
     }
 }
 
@@ -98,20 +96,19 @@ public struct CrisisReplayRow: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(crisis).font(.system(size: 12, weight: .bold)).foregroundStyle(theme.textPrimary)
+                Text(crisis).font(.system(size: 12, weight: .bold)).foregroundStyle(Color.primary)
                 Text(drawdown).font(.system(size: 10, design: .monospaced)).foregroundStyle(Color.red)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(survival).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.emerald)
-                Text("Buffer runway: \(recovery)").font(.system(size: 10)).foregroundStyle(theme.textSecondary)
+                Text(survival).font(.system(size: 11, weight: .semibold)).foregroundStyle(StatusTone.positive.color)
+                Text("Buffer runway: \(recovery)").font(.system(size: 10)).foregroundStyle(Color.secondary)
             }
         }
         .padding(12)
-        .insetPanel()
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
     }
 }

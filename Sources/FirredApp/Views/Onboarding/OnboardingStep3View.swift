@@ -4,14 +4,12 @@ import FirredCore
 /// Step 3: Import Statements — three sub-phases: drop zone, extraction progress, review.
 public struct OnboardingStep3View: View {
     @Bindable public var store: OnboardingStore
-    @Environment(\.colorScheme) var colorScheme
 
     public init(store: OnboardingStore) {
         self.store = store
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(spacing: 16) {
             switch store.extractionPhase {
@@ -34,11 +32,7 @@ public struct OnboardingStep3View: View {
                         .padding(.horizontal, 20)
                         .padding(.vertical, 10)
                         .background(
-                            LinearGradient(
-                                colors: [Color.amber, Color(hex: "f97316")],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
+                            Color.accentColor
                         )
                         .cornerRadius(10)
                     }
@@ -55,45 +49,45 @@ public struct OnboardingStep3View: View {
                 ReviewTableView(store: store)
 
             case .completed:
-                completedView(theme: theme)
+                completedView()
             }
 
             // Error message
             if let error = store.errorMessage {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Color(hex: "ef4444"))
+                        .foregroundStyle(StatusTone.negative.color)
                     Text(error)
                         .font(.system(size: 11))
-                        .foregroundStyle(Color(hex: "ef4444"))
+                        .foregroundStyle(StatusTone.negative.color)
                 }
                 .padding(10)
-                .background(Color(hex: "ef4444").opacity(0.08))
+                .background(StatusTone.negative.color.opacity(0.08))
                 .cornerRadius(8)
             }
         }
     }
 
     @ViewBuilder
-    private func completedView(theme: TactileTheme) -> some View {
+    private func completedView() -> some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(Color.emerald)
+                .foregroundStyle(StatusTone.positive.color)
 
             Text("Import Complete!")
-                .font(.system(size: 18, weight: .black))
-                .foregroundStyle(theme.textPrimary)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color.primary)
 
             if !store.importedAccounts.isEmpty {
                 Text("\(store.importedAccounts.count) accounts with \(totalHoldings) holdings imported successfully")
                     .font(.system(size: 12))
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
             } else {
                 Text("No accounts imported. You can add them manually later.")
                     .font(.system(size: 12))
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .frame(maxWidth: .infinity)

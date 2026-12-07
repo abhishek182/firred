@@ -5,14 +5,12 @@ import FirredCore
 public struct DropZoneView: View {
     @Bindable public var store: OnboardingStore
     @State private var isTargeted = false
-    @Environment(\.colorScheme) var colorScheme
 
     public init(store: OnboardingStore) {
         self.store = store
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(spacing: 16) {
             if store.stagedFiles.isEmpty {
@@ -20,19 +18,19 @@ public struct DropZoneView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "doc.badge.plus")
                         .font(.system(size: 36))
-                        .foregroundStyle(isTargeted ? Color.amber : theme.textSecondary)
+                        .foregroundStyle(isTargeted ? Color.accentColor : Color.secondary)
 
                     Text("Drop statement files here")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .foregroundStyle(Color.primary)
 
                     Text("PDF · CSV · XLSX · TXT")
                         .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
 
                     Text("Supports CAMS CAS, Zerodha, Charles Schwab, Merrill Lynch, INDmoney, and generic broker exports")
                         .font(.system(size: 10))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 400)
 
@@ -42,10 +40,10 @@ public struct DropZoneView: View {
                             Text("Browse Files")
                         }
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -58,7 +56,7 @@ public struct DropZoneView: View {
                         HStack(spacing: 10) {
                             // Format badge
                             Text(file.detectedFormatBadge)
-                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
@@ -68,12 +66,12 @@ public struct DropZoneView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(file.fileName)
                                     .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(theme.textPrimary)
+                                    .foregroundStyle(Color.primary)
                                     .lineLimit(1)
 
                                 Text(formatFileSize(file.fileSize))
                                     .font(.system(size: 10))
-                                    .foregroundStyle(theme.textSecondary)
+                                    .foregroundStyle(Color.secondary)
                             }
 
                             if file.isPDF {
@@ -81,7 +79,7 @@ public struct DropZoneView: View {
                                 HStack(spacing: 4) {
                                     Image(systemName: "lock.fill")
                                         .font(.system(size: 9))
-                                        .foregroundStyle(Color.amber)
+                                        .foregroundStyle(Color.accentColor)
                                     SecureField("Password", text: Binding(
                                         get: { file.password },
                                         set: { store.setPassword(for: file.id, password: $0) }
@@ -90,7 +88,7 @@ public struct DropZoneView: View {
                                     .font(.system(size: 11))
                                     .frame(width: 120)
                                     .padding(4)
-                                    .insetPanel()
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                                 }
                             }
 
@@ -99,12 +97,12 @@ public struct DropZoneView: View {
                             Button(action: { store.removeFile(id: file.id) }) {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(.system(size: 14))
-                                    .foregroundStyle(theme.textSecondary)
+                                    .foregroundStyle(Color.secondary)
                             }
                             .buttonStyle(.plain)
                         }
                         .padding(10)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                     }
 
                     // Add more files button
@@ -114,7 +112,7 @@ public struct DropZoneView: View {
                             Text("Add More Files")
                         }
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.amber)
+                        .foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 4)
@@ -125,13 +123,13 @@ public struct DropZoneView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(
-                    isTargeted ? Color.amber : theme.cardBorder,
+                    isTargeted ? Color.accentColor : Color(nsColor: .separatorColor),
                     style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: store.stagedFiles.isEmpty ? [8, 4] : [])
                 )
         )
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(isTargeted ? Color.amber.opacity(0.05) : Color.clear)
+                .fill(isTargeted ? Color.accentColor.opacity(0.05) : Color.clear)
         )
         .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
             handleDrop(providers)
@@ -174,11 +172,11 @@ public struct DropZoneView: View {
 
     private func badgeColor(for ext: String) -> Color {
         switch ext.lowercased() {
-        case "pdf": return Color(hex: "ef4444")
-        case "csv": return Color(hex: "10b981")
-        case "xlsx": return Color(hex: "3b82f6")
-        case "txt": return Color(hex: "94a3b8")
-        default: return Color(hex: "6366f1")
+        case "pdf": return StatusTone.negative.color
+        case "csv": return StatusTone.positive.color
+        case "xlsx": return Color.accentColor
+        case "txt": return Color.secondary
+        default: return Color.accentColor
         }
     }
 
