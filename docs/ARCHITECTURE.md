@@ -1,0 +1,112 @@
+# Firred Architecture
+
+How Firred is built today. For what each number means see [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md); for what is missing see [ROADMAP.md](ROADMAP.md). Code is the source of truth; update this file when it changes.
+
+## Package layout
+
+Single Swift package (`Package.swift`, tools 6.0, macOS 14+). No Xcode project.
+
+| Target | Kind | Depends on | Role |
+| --- | --- | --- | --- |
+| `FirredCore` | library | Foundation, PDFKit, Compression, SwiftData | Models, calculations, parsers, AMFI parsing, Gemma prompt and JSON helpers. No UI. |
+| `FirredApp` | executable | FirredCore, SwiftUI, AppKit | macOS app: `AppStore`, screens, design system, MLX model loading. |
+| `FirredCLI` | executable | FirredCore | Runs `StatementParserRouter` over files and prints what it found. |
+| `FirredCoreTests` | XCTest | FirredCore | 26 tests across calculators, parsers, real estate, sample data. |
+
+`mlx-swift-lm` is declared as a package dependency, but on `main` no target links its products, so MLX code in `FirredApp` compiles out (see [On-device AI](#on-device-ai)).
+
+```
+Sources/
+├── FirredCore/
+│   ├── Models/          UserProfile, Account, Holding, WithdrawalRecord, RealEstateAsset,
+│   │                    FixedIncomeEntry, PortfolioSummary, CurrencyCode, CountryJurisdiction,
+│   │                    LiquidityTier, InstrumentCategory, SampleData
+│   ├── Calculations/    SWRCalculator, GuytonKlingerGuardrails, CashCushionRunway, CurrencyConverter
+│   ├── Services/
+│   │   ├── Parsers/     StatementParserRouter, StatementModels, XLSXParser, CAMSCASPDFParser,
+│   │   │                INDmoneyPDFParser, INDmoneyCSVParser, ZerodhaCSVParser,
+│   │   │                CharlesSchwabCSVParser, MerrillLynchCSVParser
+│   │   ├── AI/          GemmaStatementExtractor (protocol + result types)
+│   │   └── AMFIQuoteService
+│   ├── AI/              GemmaContextBuilder, GemmaStatementJSONParser
+│   └── Persistence/     FirredModelContainer (empty schema, unused)
+├── FirredApp/
+│   ├── App/FirredApp.swift
+│   ├── AppStore.swift
+│   ├── DesignSystem/    Tactile3DModifier (TactileTheme, ThemeTokens), ThemeGradients, CurrencyFormatter
+│   ├── Services/AI/     GemmaModelManager, GemmaStatementExtractorImpl
+│   └── Views/           MainWindowView, Sidebar, Cockpit, Accounts, Withdrawals, Guardrails,
+│                        Simulations, Settings, Copilot, Onboarding
+└── FirredCLI/main.swift
+```
+
+## Data model
+
+All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and percentages are `Double`.
+
+- **`UserProfile`**: name, age, `lifeExpectancyAge` (horizon = difference), `homeCountry`, `baseCurrency`, `activeJurisdictions`, `monthlyBaselineExpenseNative`, SWR target and guardrail bands, rule toggles and cut/raise percentages, cash cushion target months, home inflation, Gemma flags, `hasCompletedOnboarding`.
+- **`Account`**: name, institution, jurisdiction, native currency, `primaryCategory`, `liquidityTier`, `isLiquidForFIRE`, `holdings`, optional `manualBalanceNative`, optional `realEstateDetails`. `totalBalanceNative` is the manual balance if set, else the sum of holdings. Real estate accounts store net equity as the manual balance.
+- **`Holding`**: symbol, name, jurisdiction, currency, category, quantity, average cost, current price, `lastPriceUpdate`; derives market value, cost basis, unrealized gain.
+- **`RealEstateAsset` / `RealEstateDetails`**: property type, location, market value, mortgage, optional purchase price and rent; derives net equity, LTV, gross yield. Stored on an `Account` with category `.realEstate`.
+- **`WithdrawalRecord`**: date, native amount and currency, base-currency amount, source account (id, name, jurisdiction), `ExpenseType` (essential, discretionary, one-off capital), category, notes.
+- **`FixedIncomeEntry`**: PPF, EPF, NPS T1/T2, SGB, FD, US T-bill with default tier, category and rate. Used by models and tests; no screen creates them yet.
+- Enums: `CurrencyCode` (INR, USD, EUR, GBP, SGD), `CountryJurisdiction` (US, IN, UK, EU, SG, Global), `LiquidityTier` (0–3), `InstrumentCategory` (US, India, global and other categories).
+
+## App state: `AppStore`
+
+`@Observable @MainActor final class AppStore`, injected with `.environment(store)` from `FirredApp`. It is the only owner of app state.
+
+- **State**: `profile`, `accounts`, `withdrawals`, `converter`, `baseCurrency`, `selectedTab`, privacy mask, copilot drawer flag, theme, quote refresh flags.
+- **Derived metrics** (computed properties, recalculated on read): net worth in INR, USD and base currency; liquid vs locked net worth; domestic vs offshore split; per-tier balances; monthly and annual baseline spending; CWR; safe spending limit; bucket 1 cash; runway months; YTD burn; remaining cushion; guardrail status; allocation slices. Formulas are in [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md).
+- **Mutations**: `completeOnboarding`, `add/update/deleteAccount`, `add/update/deleteHolding`, `add/update/deleteWithdrawal`, `updateProfile`, `setBaseCurrency`, `togglePrivacy`, `cycleTheme`, `resetAllData`. Each data mutation calls `persist()`.
+- **Persistence**: `persist()` JSON-encodes profile, accounts and withdrawals to `~/Library/Application Support/Firred/{profile,accounts,withdrawals}.json`. `init()` reads them back; if the profile is missing or onboarding is incomplete it starts empty. The theme and an onboarding flag go to `UserDefaults`. Files are plain JSON, not encrypted.
+- **Quotes**: `refreshQuotes()` only waits one second and updates `lastQuoteRefreshDate`. Holding prices change only through import or manual edit.
+- `init(profile:accounts:withdrawals:converter:)` with explicit values skips disk, for previews and tests.
+
+## Screens
+
+`FirredApp` opens one `WindowGroup` (hidden title bar, min 1050 × 720) with `MainWindowView` and presents `OnboardingWizardView` as a non-dismissable sheet while `profile.hasCompletedOnboarding` is false. `MainWindowView` is a custom top bar (base currency, privacy mask, refresh, theme, Gemma toggle) over sidebar + content, with the Copilot drawer on the right.
+
+| Sidebar item | View | What works |
+| --- | --- | --- |
+| Cockpit | `CockpitView` + cards | Net worth, CWR gauge with guardrail bands, cash cushion, annual spend vs YTD burn, allocation, recent withdrawals. All live from `AppStore`. |
+| Accounts & Assets | `AccountsView` | List, add, edit, delete accounts with manual balance; add and edit real estate. |
+| Withdrawal Ledger | `WithdrawalsView` | Log, edit, delete withdrawals with source account, currency, expense type. |
+| Guardrails | `GuardrailsView` | Live status, editable target and bands, rule toggles, cut/raise percentages, reset to defaults. Inflation-skip status reads a manual `isPriorYearReturnNegative` flag. |
+| Monte Carlo Tests | `SimulationsView` | Static mockup: hardcoded percentile cards and crisis rows. |
+| Settings & Theme | `SettingsView` | Theme picker and reset (works). Storage path text says `firred.store` and the export button has no action. |
+
+The design system is `TactileTheme(colorScheme:)` plus `ThemeTokens`, applied through view modifiers in `Tactile3DModifier.swift`. `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme. The visual reference is `docs/mockup/index.html`.
+
+## Onboarding and statement import
+
+Three steps in `OnboardingWizardView`, state in `OnboardingStore` (`@Observable`), wizard input in `OnboardingDraft`:
+
+1. **Profile and currencies**: name, age, home country (sets base currency), investment currencies (sets `activeJurisdictions`).
+2. **Spending and longevity**: annual expenses (stored as monthly = annual / 12), years assets must last (`lifeExpectancyAge` = age + years), advanced target SWR and cushion months.
+3. **Import statements**: drop zone, extraction, review.
+
+Import pipeline per file (`OnboardingStore.runExtraction`):
+
+1. Files are copied to a staging directory. Locked PDFs get an inline password field; the password is held in memory only.
+2. **Stage 1, deterministic**: `StatementParserRouter.parseFile` routes by extension. PDF: extract text, INDmoney PDF if it matches, else CAMS CAS. CSV/TXT: sniff headers for Zerodha, INDmoney, Schwab, Merrill, else generic rows. XLSX: `XLSXParser` (dependency-free unzip + `XMLParser`) feeds the same CSV-like path. Generic rows infer currency from `activeCurrencies`.
+3. **Stage 2, AI fallback**: for unknown or partial results, text goes to a `GemmaStatementExtractor`, which returns accounts with per-holding confidence.
+4. **Stage 3, thresholds**: confidence ≥ 0.70 is accepted, 0.30–0.70 goes to the review table, below 0.30 is accepted as `.other`.
+5. **Review**: table with category pickers and bulk "Looks right" / "Keep as Other". `finishOnboarding` builds the profile, calls `AppStore.completeOnboarding`, and clears staging. "Skip for now" completes with no accounts.
+
+After onboarding there is no import entry point; accounts are maintained by hand on the Accounts screen.
+
+## On-device AI
+
+- `GemmaModelManager` (FirredApp) finds weights in the app bundle `Resources/Models/gemma-2-2b-it-4bit` or `~/Library/Application Support/Firred/Models/gemma-2-2b-it-4bit` (`scripts/setup_gemma_model.sh` downloads them from the `mlx-community` Hugging Face repo) and loads them with MLX.
+- `GemmaStatementExtractorImpl` builds the prompt with `GemmaContextBuilder.buildStatementExtractionPrompt`, runs generation, and parses output with `GemmaStatementJSONParser` (pulls the JSON block, maps categories and currencies). On any MLX error it falls back to a heuristic extractor.
+- All MLX code sits behind `#if canImport(MLXLMCommon) && canImport(MLXLLM)`. With the current `Package.swift` that is false, so only the heuristic path runs.
+- `GemmaContextBuilder.buildDecumulationPrompt` exists but nothing calls it. `GemmaCopilotDrawerView` shows fixed text and an input field that only clears itself.
+
+## CLI
+
+`swift run FirredCLI [paths...]` parses each file with `StatementParserRouter` (currencies INR and USD) and prints format, accounts and holdings. With no arguments it tries files under `samples/`, which is gitignored.
+
+## Privacy
+
+No analytics or telemetry code. Network access in the codebase today is only the model download script. Statement files and passwords stay local; staging copies are deleted after onboarding.
