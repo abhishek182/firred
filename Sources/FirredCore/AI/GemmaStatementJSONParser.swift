@@ -58,8 +58,25 @@ public struct GemmaStatementJSONParser: Sendable {
         return []
     }
 
-    /// Strips markdown fences (```json ... ```) or extracts JSON object substring between { and }.
+    /// Strips markdown fences (```json ... ```) or extracts JSON object substring between { and },
+    /// then removes `//` comment lines and trailing commas that small models emit.
     public func extractJSONSubstring(from text: String) -> String? {
+        rawJSONSubstring(from: text).map(Self.sanitizeLooseJSON)
+    }
+
+    static func sanitizeLooseJSON(_ json: String) -> String {
+        let withoutComments = json
+            .components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        return withoutComments.replacingOccurrences(
+            of: #",(\s*[}\]])"#,
+            with: "$1",
+            options: .regularExpression
+        )
+    }
+
+    private func rawJSONSubstring(from text: String) -> String? {
         let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Handle ```json ... ``` code blocks

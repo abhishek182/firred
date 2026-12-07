@@ -92,13 +92,20 @@ public actor GemmaModelManager {
         }
 
         state = .loading(0.0)
-        let config = ModelConfiguration(directory: modelDir)
+        progressHandler?(0.0)
 
         do {
-            let container = try await LLMModelFactory.shared.loadContainer(configuration: config) { progress in
-                let fraction = progress.fractionCompleted
-                progressHandler?(fraction)
-            }
+            // Gemma 2 ends a turn with <end_of_turn>; stop there instead of running to maxTokens.
+            let configuration = ModelConfiguration(
+                directory: modelDir,
+                extraEOSTokens: ["<end_of_turn>"]
+            )
+            let container = try await LLMModelFactory.shared.loadContainer(
+                from: LocalModelDirectoryDownloader(),
+                using: LocalTokenizerLoader(),
+                configuration: configuration
+            )
+            progressHandler?(1.0)
             self.modelContainer = container
             self.state = .ready(modelDir)
             return container
@@ -107,8 +114,44 @@ public actor GemmaModelManager {
             throw error
         }
     }
+
+    /// Runs one greedy completion for a single user-turn prompt and returns the full text.
+    public func generate(prompt: String, maxTokens: Int) async throws -> String {
+        let container = try await getOrLoadModelContainer()
+        let input = try await container.prepare(input: UserInput(prompt: prompt))
+
+        var parameters = GenerateParameters()
+        parameters.temperature = 0.0
+        parameters.maxTokens = maxTokens
+
+        var output = ""
+        for await event in try await container.generate(input: input, parameters: parameters) {
+            if let chunk = event.chunk {
+                output += chunk
+            }
+        }
+        guard !output.isEmpty else {
+            throw GemmaInferenceError.inferenceFailed("model produced no output")
+        }
+        return output
+    }
     #endif
 }
+
+#if canImport(MLXLMCommon) && canImport(MLXLLM)
+/// Weights are always local; a remote model id is a programming error.
+private struct LocalModelDirectoryDownloader: Downloader {
+    func download(
+        id: String,
+        revision: String?,
+        matching patterns: [String],
+        useLatest: Bool,
+        progressHandler: @Sendable @escaping (Progress) -> Void
+    ) async throws -> URL {
+        throw GemmaInferenceError.modelNotFound
+    }
+}
+#endif
 
 public enum GemmaInferenceError: LocalizedError, Sendable {
     case modelNotFound

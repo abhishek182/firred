@@ -63,8 +63,8 @@ Today: plain JSON files plus `UserDefaults`. `FirredModelContainer` has an empty
 
 ### 7. On-device Gemma
 
-- Link `MLXLLM` and `MLXLMCommon` to `FirredApp` in `Package.swift` so the MLX path compiles. (Done on the WIP branch, not on `main`.)
-- Verify extraction quality on real statements and keep the "never invent numbers" check: AI values must match source text or statement totals.
+- Verify extraction quality on real statements. On a synthetic HDFC statement Gemma 2 2B dropped a row and shifted amounts between rows; the balance reconciliation check catches this for bank statements. Holdings extraction has no equivalent check yet (compare against statement totals).
+- Consider a stronger small model (e.g. Gemma 3) or constrained JSON decoding if row accuracy stays poor.
 - Copilot: wire `GemmaContextBuilder.buildDecumulationPrompt` to the drawer with streaming output; remove the canned text.
 - Model download and status UI in Settings instead of the shell script.
 

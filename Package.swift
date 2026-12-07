@@ -23,7 +23,8 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "3.32.3")
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", from: "3.32.3"),
+        .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0")
     ],
     targets: [
         .target(
@@ -36,7 +37,8 @@ let package = Package(
             dependencies: [
                 "FirredCore",
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
-                .product(name: "MLXLMCommon", package: "mlx-swift-lm")
+                .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+                .product(name: "Tokenizers", package: "swift-transformers")
             ],
             path: "Sources/FirredApp",
             exclude: [

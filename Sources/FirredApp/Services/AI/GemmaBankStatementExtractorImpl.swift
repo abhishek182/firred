@@ -1,9 +1,5 @@
 import Foundation
 import FirredCore
-#if canImport(MLXLMCommon) && canImport(MLXLLM)
-import MLXLMCommon
-import MLXLLM
-#endif
 
 /// On-device Gemma 2 + deterministic heuristic parser for savings/checking bank statements.
 public final class GemmaBankStatementExtractorImpl: GemmaBankStatementExtractor, Sendable {
@@ -33,7 +29,12 @@ public final class GemmaBankStatementExtractorImpl: GemmaBankStatementExtractor,
                     knownSelfAccountHints: knownSelfAccountHints
                 )
                 if !aiResult.transactions.isEmpty || aiResult.closingBalanceNative != nil {
-                    return aiResult
+                    let heuristic = extractWithHeuristics(
+                        from: trimmed,
+                        currency: currency,
+                        knownSelfAccountHints: knownSelfAccountHints
+                    )
+                    return .preferred(ai: aiResult, heuristic: heuristic)
                 }
             } catch {
                 print("[Firred AI] Bank statement MLX fallback triggered: \(error.localizedDescription)")
@@ -59,9 +60,6 @@ public final class GemmaBankStatementExtractorImpl: GemmaBankStatementExtractor,
         var detectedInstitution = "Savings Bank"
         var openingBalance: Decimal? = nil
         var closingBalance: Decimal? = nil
-        var statementMonth = Date()
-
-        let container = try await GemmaModelManager.shared.getOrLoadModelContainer()
 
         for (idx, chunk) in chunks.enumerated() {
             let prompt = contextBuilder.buildBankStatementExtractionPrompt(
@@ -70,29 +68,11 @@ public final class GemmaBankStatementExtractorImpl: GemmaBankStatementExtractor,
                 knownSelfAccountHints: knownSelfAccountHints
             )
 
-            let generatedText: String = try await container.perform { context in
-                let userInput = UserInput(prompt: prompt)
-                let input = try await context.processor.prepare(input: userInput)
-
-                var parameters = GenerateParameters()
-                parameters.temperature = 0.0
-                parameters.maxTokens = 4096
-
-                var fullText = ""
-                _ = try MLXLMCommon.generate(input: input, parameters: parameters, context: context) { tokens in
-                    let piece = context.tokenizer.decode(tokens: tokens)
-                    fullText += piece
-                    return .more
-                }
-                return fullText
-            }
+            let generatedText = try await GemmaModelManager.shared.generate(prompt: prompt, maxTokens: 4096)
 
             if let parsed = jsonParser.parse(response: generatedText) {
                 if idx == 0 {
                     detectedInstitution = parsed.institution
-                    if let firstDate = parsed.transactions.first?.date {
-                        statementMonth = firstDate
-                    }
                 }
                 if openingBalance == nil || openingBalance == 0, let opening = parsed.openingBalanceNative {
                     openingBalance = opening

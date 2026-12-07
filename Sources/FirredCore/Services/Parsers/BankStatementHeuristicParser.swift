@@ -270,6 +270,10 @@ public struct BankStatementHeuristicParser: Sendable {
         if lower.contains("opening balance") && lower.contains("closing balance") {
             return true
         }
+        // A standalone closing-balance line ends the table; never fold it into the last transaction.
+        if ["closing balance", "closing bal", "ending balance"].contains(where: lower.hasPrefix) {
+            return true
+        }
         if lower.hasPrefix("total withdrawal") || lower.hasPrefix("total sweep") {
             return true
         }

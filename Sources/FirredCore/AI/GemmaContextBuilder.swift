@@ -1,8 +1,14 @@
 import Foundation
 
 /// Builds privacy-safe, anonymized context payloads for on-device Gemma AI inference.
+/// Prompts are plain user-turn text: the tokenizer's chat template adds Gemma's turn markers.
 public struct GemmaContextBuilder: Sendable {
     public init() {}
+
+    static let jsonOnlyInstruction = """
+    Respond with exactly one JSON object that follows the schema, including every row of the statement. \
+    Do not add explanations, markdown fences, code, or comments.
+    """
 
     /// Formats an anonymized decumulation prompt describing the portfolio state without exposing account numbers or sensitive credentials.
     public func buildDecumulationPrompt(
@@ -21,7 +27,6 @@ public struct GemmaContextBuilder: Sendable {
         }
 
         return """
-        <bos><start_of_turn>user
         You are a private, fiduciary financial intelligence assistant for early retirement (FIRE).
         The user retired early at age \(userAge) with a \(horizonYears)-year retirement horizon.
         Base Currency: \(baseCurrency.rawValue)
@@ -37,8 +42,6 @@ public struct GemmaContextBuilder: Sendable {
         1. Analyze if the user is spending or withdrawing at a sustainable rate.
         2. Provide 2-3 specific, actionable recommendations on withdrawal sequencing and risk mitigation.
         3. Maintain a calm, analytical tone focused on multi-decade capital preservation.
-        <end_of_turn>
-        <start_of_turn>model
         """
     }
 
@@ -53,7 +56,6 @@ public struct GemmaContextBuilder: Sendable {
         let currencyList = activeCurrencies.map { $0.rawValue }.joined(separator: ", ")
 
         return """
-        <bos><start_of_turn>user
         You are an on-device, air-gapped financial parser and categorizer for early retirees.
         Analyze the following statement or ledger export text and extract account holdings into a strict JSON format.
 
@@ -99,8 +101,8 @@ public struct GemmaContextBuilder: Sendable {
 
         Statement Content:
         \(truncated)
-        <end_of_turn>
-        <start_of_turn>model
+
+        \(Self.jsonOnlyInstruction)
         """
     }
 
@@ -115,7 +117,6 @@ public struct GemmaContextBuilder: Sendable {
         let hintsText = knownSelfAccountHints.isEmpty ? "None provided" : knownSelfAccountHints.joined(separator: ", ")
 
         return """
-        <bos><start_of_turn>user
         You are an on-device, air-gapped financial parser analyzing a savings/checking bank statement.
         Extract openingBalance, closingBalance, and each transaction into strict JSON.
 
@@ -139,7 +140,7 @@ public struct GemmaContextBuilder: Sendable {
            - INVESTMENT_TRANSFER (Zerodha, Groww, CAMS, Kuvera, INDmoney, PPF, NPS, MF SIP, Fixed Deposit, Term Deposit)
            - INCOME_INFLOW (interest, dividends, refunds, credits)
            - OTHER_SPEND (other true expenses)
-        7. Set "isSelfTransfer": true if the transaction is a transfer between the user's own accounts.
+        8. Set "isSelfTransfer": true if the transaction is a transfer between the user's own accounts.
 
         Output JSON schema:
         {
@@ -162,8 +163,8 @@ public struct GemmaContextBuilder: Sendable {
 
         Statement Text:
         \(truncated)
-        <end_of_turn>
-        <start_of_turn>model
+
+        \(Self.jsonOnlyInstruction)
         """
     }
 }

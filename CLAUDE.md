@@ -34,7 +34,7 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
 - Persistence: `AppStore` writes `profile.json`, `accounts.json`, `withdrawals.json` to `~/Library/Application Support/Firred/`. Theme and onboarding flag are in `UserDefaults`. Not encrypted, not SwiftData.
 - `AppStore.refreshQuotes()` is a stub (sleeps, updates the timestamp). `CurrencyConverter` defaults are hardcoded FX rates. `AMFIQuoteService` exists but is not wired into the app.
 - Simulations screen is a static mockup; there is no Monte Carlo engine.
-- Gemma code is guarded by `#if canImport(MLXLMCommon) && canImport(MLXLLM)`. On `main`, `FirredApp` does not list the MLX products in `Package.swift`, so the MLX path compiles out and extraction uses the heuristic fallback. The Copilot drawer shows canned text with no inference behind it.
+- Gemma: `FirredApp` links `MLXLLM`, `MLXLMCommon` and swift-transformers `Tokenizers` (local tokenizer loader, no Hub client). Weights load from disk only. `GemmaModelManager.generate(prompt:maxTokens:)` is the single inference entry point. Prompts from `GemmaContextBuilder` are plain user text; the tokenizer's chat template adds Gemma's turn markers, so never hand-write `<start_of_turn>`. Gemma 2 2B row accuracy is weak: bank extraction keeps the AI result only if it reconciles with the stated balances or the heuristic result doesn't. The Copilot drawer still shows canned text.
 
 ## Conventions
 

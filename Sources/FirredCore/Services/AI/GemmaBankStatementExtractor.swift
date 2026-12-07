@@ -61,6 +61,32 @@ public struct BankStatementExtractionResult: Sendable, Equatable {
     }
 }
 
+extension BankStatementExtractionResult {
+    /// opening + credits - debits - closing; nil when either balance is missing.
+    public var reconciliationGap: Decimal? {
+        guard let opening = openingBalanceNative, let closing = closingBalanceNative else { return nil }
+        let net = transactions.reduce(Decimal(0)) { sum, tx in
+            tx.direction == .credit ? sum + tx.amountNative : sum - tx.amountNative
+        }
+        return opening + net - closing
+    }
+
+    /// True when the rows tie out to the stated balances within `tolerance`.
+    public func reconciles(tolerance: Decimal = 1) -> Bool {
+        guard let gap = reconciliationGap else { return false }
+        return abs(gap) <= tolerance
+    }
+
+    /// Picks between an AI and a heuristic extraction of the same text.
+    /// AI wins unless its rows fail to reconcile and the heuristic's rows do.
+    public static func preferred(ai: BankStatementExtractionResult, heuristic: BankStatementExtractionResult) -> BankStatementExtractionResult {
+        if !ai.reconciles() && heuristic.reconciles() {
+            return heuristic
+        }
+        return ai
+    }
+}
+
 /// Protocol for on-device extraction of cashflow transactions and balances from savings bank statements.
 public protocol GemmaBankStatementExtractor: Sendable {
     func extractBankStatement(

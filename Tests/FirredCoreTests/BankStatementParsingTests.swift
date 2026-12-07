@@ -308,4 +308,47 @@ final class BankStatementParsingTests: XCTestCase {
         XCTAssertEqual(result.transactions.count, 1)
         XCTAssertEqual(result.transactions.first?.amountNative, Decimal(string: "640.00"))
     }
+
+    func testHeuristicDoesNotFoldStandaloneClosingBalanceIntoLastRow() {
+        let text = """
+        HDFC BANK LTD Savings Account Statement
+        Opening Balance: 2,50,000.00
+        Date        Narration                          Withdrawal   Deposit     Balance
+        02/11/2026  UPI-SWIGGY-ORDER                    850.00                  2,49,150.00
+        05/11/2026  NEFT-INTEREST CREDIT                            12,000.00   2,61,150.00
+        10/11/2026  ATM CASH WDL                        5,000.00                2,56,150.00
+        18/11/2026  BILLPAY ELECTRICITY BESCOM          2,340.00                2,53,810.00
+        Closing Balance: 2,53,810.00
+        """
+        let result = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertEqual(result.transactions.count, 4)
+        XCTAssertEqual(result.transactions.last?.amountNative, Decimal(2340))
+        XCTAssertEqual(result.closingBalanceNative, Decimal(253810))
+        XCTAssertTrue(result.reconciles())
+    }
+
+    func testPreferredFallsBackToHeuristicWhenAIRowsDoNotReconcile() {
+        func tx(_ amount: Decimal, _ direction: TransactionDirection) -> ExtractedBankTransaction {
+            ExtractedBankTransaction(
+                date: Date(), narration: "x", merchantOrCounterparty: "x", amountNative: amount,
+                direction: direction, channel: .other, spendCategory: .otherSpend, isExcludedFromSpend: false
+            )
+        }
+        let ai = BankStatementExtractionResult(
+            openingBalanceNative: 1000, closingBalanceNative: 700,
+            transactions: [tx(100, .debit)], usedOnDeviceAI: true
+        )
+        let heuristic = BankStatementExtractionResult(
+            openingBalanceNative: 1000, closingBalanceNative: 700,
+            transactions: [tx(100, .debit), tx(200, .debit)]
+        )
+        XCTAssertEqual(ai.reconciliationGap, Decimal(200))
+        XCTAssertFalse(BankStatementExtractionResult.preferred(ai: ai, heuristic: heuristic).usedOnDeviceAI)
+
+        let goodAI = BankStatementExtractionResult(
+            openingBalanceNative: 1000, closingBalanceNative: 700,
+            transactions: [tx(300, .debit)], usedOnDeviceAI: true
+        )
+        XCTAssertTrue(BankStatementExtractionResult.preferred(ai: goodAI, heuristic: heuristic).usedOnDeviceAI)
+    }
 }
