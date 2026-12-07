@@ -102,7 +102,7 @@ public struct GuardrailsView: View {
                         Text("TARGET SAFE WITHDRAWAL RATE")
                             .font(.system(size: 10, weight: .bold, design: .monospaced))
                             .foregroundStyle(theme.textSecondary)
-                        Text("Current SWR: \(store.formatPercent(store.currentWithdrawalRate)) • Baseline Target: \(store.formatPercent(profile.targetSWRPercent))")
+                        Text("Current withdrawal rate (CWR): \(store.formatPercent(store.currentWithdrawalRate)) • Target SWR: \(store.formatPercent(profile.targetSWRPercent))")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(theme.textPrimary)
                     }
@@ -148,7 +148,7 @@ public struct GuardrailsView: View {
                     // 1. CAPITAL PRESERVATION RULE
                     RuleCardView(
                         title: "1. Capital Preservation Rule (Cut Spending)",
-                        condition: "Triggers if current SWR ≥ \(store.formatPercent(profile.upperGuardrailPercent))",
+                        condition: "Triggers if CWR ≥ \(store.formatPercent(profile.upperGuardrailPercent))",
                         detail: "Cuts annual discretionary spending by \(Int(profile.capitalPreservationCutPercent.rounded()))% to prevent portfolio depletion during prolonged bear markets.",
                         badge: capitalPreservationState,
                         isEnabled: Binding(
@@ -184,7 +184,7 @@ public struct GuardrailsView: View {
                     // 2. PROSPERITY RULE
                     RuleCardView(
                         title: "2. Prosperity Rule (Increase Spending)",
-                        condition: "Triggers if current SWR ≤ \(store.formatPercent(profile.lowerGuardrailPercent))",
+                        condition: "Triggers if CWR ≤ \(store.formatPercent(profile.lowerGuardrailPercent))",
                         detail: "Increases spending by \(Int(profile.prosperityRaisePercent.rounded()))% to avoid excessive capital under-utilization during strong bull runs.",
                         badge: prosperityState,
                         isEnabled: Binding(

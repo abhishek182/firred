@@ -23,7 +23,7 @@ public struct AccountsView: View {
                         Text("Accounts & Balances")
                             .font(.system(size: 22, weight: .black))
                             .foregroundStyle(theme.textPrimary)
-                        Text("Multi-currency portfolio split across jurisdictions & tax wrappers")
+                        Text("What you own, where it is, and how quickly you can use it")
                             .font(.caption)
                             .foregroundStyle(theme.textSecondary)
                     }
@@ -88,6 +88,8 @@ public struct AccountsView: View {
                     .padding(40)
                     .tactile3DCard()
                 } else {
+                    PortfolioSummaryCard()
+
                     VStack(spacing: 12) {
                         ForEach(store.accounts) { account in
                             AccountRowView(
@@ -588,5 +590,117 @@ private struct RealEstateEditorSheet: View {
             store.updateAccount(account)
         }
         dismiss()
+    }
+}
+
+/// Net worth with two splits: how quickly the money can be used, and home vs. offshore.
+private struct PortfolioSummaryCard: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) var colorScheme
+
+    var body: some View {
+        let theme = TactileTheme(colorScheme: colorScheme)
+        let home = store.profile.homeCountry
+        let cash = store.balanceInBaseCurrency(forTier: .instant)
+        let investments = store.balanceInBaseCurrency(forTier: .standardT3)
+        let locked = store.balanceInBaseCurrency(forTier: .penaltyOrConditional)
+            + store.balanceInBaseCurrency(forTier: .locked)
+
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Net worth")
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
+                Spacer()
+                Text(store.formatMoney(store.totalNetWorthInBaseCurrency))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.textPrimary)
+            }
+
+            SplitBar(
+                title: "How quickly you can use it",
+                segments: [
+                    .init(label: "Cash", detail: "Available today", amount: cash, color: ThemeTokens.emeraldAccent),
+                    .init(label: "Investments", detail: "Sell in 1 to 3 days", amount: investments, color: ThemeTokens.indigoAccent),
+                    .init(label: "Locked", detail: "Penalty, maturity or age limit", amount: locked, color: Color.secondary)
+                ]
+            )
+
+            SplitBar(
+                title: "Where it is",
+                segments: [
+                    .init(label: "\(home.flagEmoji) \(home.displayName)", detail: nil, amount: store.domesticAssetsBase, color: ThemeTokens.amberAccent),
+                    .init(label: "Offshore", detail: nil, amount: store.offshoreAssetsBase, color: ThemeTokens.cyanAccent)
+                ]
+            )
+        }
+        .padding(20)
+        .tactile3DCard()
+    }
+}
+
+private struct SplitBar: View {
+    struct Segment: Identifiable {
+        let label: String
+        let detail: String?
+        let amount: Decimal
+        let color: Color
+        var id: String { label }
+    }
+
+    @Environment(AppStore.self) private var store
+    let title: String
+    let segments: [Segment]
+
+    private var total: Decimal { segments.reduce(Decimal.zero) { $0 + $1.amount } }
+
+    private func fraction(_ amount: Decimal) -> Double {
+        guard total > 0 else { return 0 }
+        return NSDecimalNumber(decimal: amount / total).doubleValue
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    ForEach(segments) { seg in
+                        Rectangle()
+                            .fill(seg.color)
+                            .frame(width: max(0, (geo.size.width - CGFloat(segments.count - 1) * 2) * CGFloat(fraction(seg.amount))))
+                    }
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 8)
+            .accessibilityHidden(true)
+
+            HStack(alignment: .top, spacing: 20) {
+                ForEach(segments) { seg in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label {
+                            Text(seg.label)
+                        } icon: {
+                            Circle().fill(seg.color).frame(width: 8, height: 8)
+                        }
+                        .font(.callout.weight(.semibold))
+                        Text("\(store.formatCompactMoney(seg.amount)) · \(Int((fraction(seg.amount) * 100).rounded()))%")
+                            .font(.callout)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                        if let detail = seg.detail {
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
     }
 }

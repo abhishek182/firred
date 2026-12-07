@@ -69,12 +69,12 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 
 | Sidebar item | View | What works |
 | --- | --- | --- |
-| Cockpit | `CockpitView` + cards | Net worth, CWR gauge with guardrail bands, cash cushion, annual spend vs YTD burn, allocation, recent withdrawals. All live from `AppStore`. |
-| Accounts & Assets | `AccountsView` | List, add, edit, delete accounts with manual balance; add and edit real estate. |
+| Cockpit | `CockpitView` | Hero: CWR with plain-language guardrail status, corridor bar (lower/target/upper), safe-to-spend this month, net worth. Two cards: spending this year vs safe annual limit, cash runway vs target. Monthly check-in banner when due. All live from `AppStore`. |
+| Accounts & Assets | `AccountsView` | Net worth summary split by access (cash / investments / locked) and home vs offshore. List, add, edit, delete accounts with manual balance; add and edit real estate. |
 | Withdrawal Ledger | `WithdrawalsView` | Log, edit, delete withdrawals with source account, currency, expense type. |
 | Guardrails | `GuardrailsView` | Live status, editable target and bands, rule toggles, cut/raise percentages, reset to defaults. Inflation-skip status reads a manual `isPriorYearReturnNegative` flag. |
-| Monte Carlo Tests | `SimulationsView` | Static mockup: hardcoded percentile cards and crisis rows. |
-| Settings & Theme | `SettingsView` | Theme picker and reset (works). Storage path text says `firred.store` and the export button has no action. |
+| Monte Carlo Tests | `SimulationsView` | Static mockup: hardcoded percentile cards and crisis rows, labelled with a `PreviewNotice`. |
+| Settings & Theme | `SettingsView` | Theme picker, monthly reminder, real storage folder with Show in Finder, reset with confirmation. No export yet. |
 
 The design system is `TactileTheme(colorScheme:)` plus `ThemeTokens`, applied through view modifiers in `Tactile3DModifier.swift`. `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme. The visual reference is `docs/mockup/index.html`.
 

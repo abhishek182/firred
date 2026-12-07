@@ -3,6 +3,7 @@ import SwiftUI
 public struct SidebarView: View {
     @Binding public var selectedTab: String
     @Environment(\.colorScheme) var colorScheme
+    @Environment(AppStore.self) private var store
 
     public init(selectedTab: Binding<String>) {
         self._selectedTab = selectedTab
@@ -10,11 +11,18 @@ public struct SidebarView: View {
 
     public var body: some View {
         let theme = TactileTheme(colorScheme: colorScheme)
+        let profile = store.profile
+        let trimmedName = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let displayName = trimmedName.isEmpty ? "Your Profile" : trimmedName
+        let initials = String(
+            trimmedName.split(separator: " ").prefix(2).compactMap { $0.first }
+        ).uppercased()
+        let horizonYears = max(0, profile.lifeExpectancyAge - profile.currentAge)
 
         VStack(alignment: .leading, spacing: 20) {
             // PROFILE CARD
             HStack(spacing: 12) {
-                Text("AB")
+                Text(initials.isEmpty ? "?" : initials)
                     .font(.system(size: 11, weight: .black))
                     .frame(width: 36, height: 36)
                     .background(
@@ -28,10 +36,10 @@ public struct SidebarView: View {
                     .cornerRadius(10)
                 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Abhishek")
+                    Text(displayName)
                         .font(.caption.weight(.bold))
                         .foregroundStyle(theme.textPrimary)
-                    Text("Age 37 • 55y Horizon")
+                    Text("Age \(profile.currentAge) • \(horizonYears)y horizon")
                         .font(.system(size: 10))
                         .foregroundStyle(theme.textSecondary)
                 }
