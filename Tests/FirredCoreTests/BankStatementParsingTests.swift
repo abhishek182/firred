@@ -351,4 +351,31 @@ final class BankStatementParsingTests: XCTestCase {
         )
         XCTAssertTrue(BankStatementExtractionResult.preferred(ai: goodAI, heuristic: heuristic).usedOnDeviceAI)
     }
+
+    func testMergedDropsNumbersNotInSourceAndPrefersLabelBalances() {
+        let source = """
+        ICICI BANK Opening Balance 1,50,000.00
+        01/11/2026 UPI/ZERODHA 10,000.00 1,40,000.00
+        Closing Balance 1,40,000.00
+        """
+        let echoed = ExtractedBankTransaction(
+            date: Date(), narration: "UPI-SWIGGY-12345", merchantOrCounterparty: "Swiggy", amountNative: 640,
+            direction: .debit, channel: .upi, spendCategory: .foodDining, isExcludedFromSpend: false
+        )
+        let real = ExtractedBankTransaction(
+            date: Date(), narration: "UPI/ZERODHA", merchantOrCounterparty: "Zerodha", amountNative: 10000,
+            direction: .debit, channel: .upi, spendCategory: .investmentTransfer, isExcludedFromSpend: true
+        )
+        let ai = BankStatementExtractionResult(
+            openingBalanceNative: Decimal(string: "150000.00"), closingBalanceNative: 195000,
+            transactions: [echoed, real], usedOnDeviceAI: true
+        )
+        let heuristic = BankStatementExtractionResult(closingBalanceNative: Decimal(string: "140000.00"))
+
+        let merged = BankStatementExtractionResult.merged(ai: ai, heuristic: heuristic, sourceText: source)
+        XCTAssertEqual(merged.openingBalanceNative, Decimal(string: "150000.00"))
+        XCTAssertEqual(merged.closingBalanceNative, Decimal(string: "140000.00"))
+        XCTAssertEqual(merged.transactions.map(\.amountNative), [10000])
+        XCTAssertTrue(merged.reconciles())
+    }
 }

@@ -34,7 +34,7 @@ public final class GemmaBankStatementExtractorImpl: GemmaBankStatementExtractor,
                         currency: currency,
                         knownSelfAccountHints: knownSelfAccountHints
                     )
-                    return .preferred(ai: aiResult, heuristic: heuristic)
+                    return .merged(ai: aiResult, heuristic: heuristic, sourceText: trimmed)
                 }
             } catch {
                 print("[Firred AI] Bank statement MLX fallback triggered: \(error.localizedDescription)")

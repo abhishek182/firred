@@ -85,6 +85,58 @@ extension BankStatementExtractionResult {
         }
         return ai
     }
+
+    /// Drops every balance and transaction amount that does not appear verbatim in `sourceText`.
+    /// Small models copy the prompt's example values; this removes them.
+    public func grounded(in sourceText: String) -> BankStatementExtractionResult {
+        let present = Self.numericKeys(in: sourceText)
+        func isPresent(_ value: Decimal?) -> Bool {
+            guard let value else { return false }
+            return present.contains(Self.key(value))
+        }
+        var copy = self
+        copy.openingBalanceNative = isPresent(openingBalanceNative) ? openingBalanceNative : nil
+        copy.closingBalanceNative = isPresent(closingBalanceNative) ? closingBalanceNative : nil
+        copy.transactions = transactions.filter { isPresent($0.amountNative) }
+        return copy
+    }
+
+    /// Combines AI and heuristic extraction of the same text.
+    /// Balances: heuristic (label-based) first, then grounded AI. Rows: grounded AI unless the heuristic rows reconcile and the AI rows don't.
+    public static func merged(
+        ai: BankStatementExtractionResult,
+        heuristic: BankStatementExtractionResult,
+        sourceText: String
+    ) -> BankStatementExtractionResult {
+        let groundedAI = ai.grounded(in: sourceText)
+        var aiCandidate = groundedAI
+        aiCandidate.openingBalanceNative = heuristic.openingBalanceNative ?? groundedAI.openingBalanceNative
+        aiCandidate.closingBalanceNative = heuristic.closingBalanceNative ?? groundedAI.closingBalanceNative
+
+        var heuristicCandidate = heuristic
+        heuristicCandidate.openingBalanceNative = aiCandidate.openingBalanceNative
+        heuristicCandidate.closingBalanceNative = aiCandidate.closingBalanceNative
+
+        if aiCandidate.transactions.isEmpty && !heuristicCandidate.transactions.isEmpty {
+            return heuristicCandidate
+        }
+        return preferred(ai: aiCandidate, heuristic: heuristicCandidate)
+    }
+
+    static func numericKeys(in text: String) -> Set<String> {
+        let pattern = #"(?<![\d.])\d[\d,]*(?:\.\d+)?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        return Set(regex.matches(in: text, range: range).compactMap { match in
+            guard let r = Range(match.range, in: text) else { return nil }
+            return Decimal(string: text[r].replacingOccurrences(of: ",", with: "")).map(key)
+        })
+    }
+
+    /// Normalized form so 195000, 195000.0 and 1,95,000.00 compare equal.
+    static func key(_ value: Decimal) -> String {
+        NSDecimalNumber(decimal: value).stringValue
+    }
 }
 
 /// Protocol for on-device extraction of cashflow transactions and balances from savings bank statements.

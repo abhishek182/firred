@@ -80,21 +80,21 @@ public struct GemmaContextBuilder: Sendable {
            - UCITS_ETF (Global / Irish UCITS ETFs)
            - OTHER (Uncertain / unclassified)
 
-        Output JSON schema:
+        Output JSON shape (placeholders in <angle brackets>; replace every one with values read from the statement, never copy them):
         {
-          "accountName": "string",
-          "institution": "string",
-          "confidence": 0.95,
+          "accountName": <text>,
+          "institution": <text>,
+          "confidence": <0.0 to 1.0>,
           "holdings": [
             {
-              "symbol": "string",
-              "name": "string",
-              "quantity": 100.0,
-              "value": 15000.0,
-              "currency": "USD",
-              "suggestedCategory": "US_EQUITY",
-              "confidence": 0.90,
-              "sourceRow": "exact matching text row"
+              "symbol": <text>,
+              "name": <text>,
+              "quantity": <number>,
+              "value": <number>,
+              "currency": <currency code>,
+              "suggestedCategory": <one category value>,
+              "confidence": <0.0 to 1.0>,
+              "sourceRow": <exact matching text row>
             }
           ]
         }
@@ -142,21 +142,21 @@ public struct GemmaContextBuilder: Sendable {
            - OTHER_SPEND (other true expenses)
         8. Set "isSelfTransfer": true if the transaction is a transfer between the user's own accounts.
 
-        Output JSON schema:
+        Output JSON shape (placeholders in <angle brackets>; replace every one with values read from the statement, never copy them):
         {
-          "institution": "string",
-          "openingBalance": 250000.0,
-          "closingBalance": 195000.0,
+          "institution": <bank name as text>,
+          "openingBalance": <number or null>,
+          "closingBalance": <number or null>,
           "transactions": [
             {
-              "date": "2026-11-05",
-              "narration": "UPI-SWIGGY-12345",
-              "merchant": "Swiggy",
-              "amount": 640.0,
-              "direction": "DEBIT",
-              "channel": "UPI",
-              "category": "FOOD_DINING",
-              "isSelfTransfer": false
+              "date": <"YYYY-MM-DD">,
+              "narration": <row description as text>,
+              "merchant": <payee or payer as text>,
+              "amount": <positive number>,
+              "direction": <"DEBIT" or "CREDIT">,
+              "channel": <one channel value>,
+              "category": <one category value>,
+              "isSelfTransfer": <true or false>
             }
           ]
         }
