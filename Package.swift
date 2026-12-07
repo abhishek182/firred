@@ -34,7 +34,9 @@ let package = Package(
         .executableTarget(
             name: "FirredApp",
             dependencies: [
-                "FirredCore"
+                "FirredCore",
+                .product(name: "MLXLLM", package: "mlx-swift-lm"),
+                .product(name: "MLXLMCommon", package: "mlx-swift-lm")
             ],
             path: "Sources/FirredApp",
             exclude: [

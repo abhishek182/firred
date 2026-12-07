@@ -50,6 +50,52 @@ public struct CockpitView: View {
                 // GUARDRAIL STATUS BANNER
                 GuardrailBannerView(status: store.guardrailStatus, currentRate: store.currentWithdrawalRate)
 
+                if store.isMonthlyCheckInDue {
+                    HStack(spacing: 12) {
+                        Image(systemName: "calendar.badge.exclamationmark")
+                            .font(.system(size: 18))
+                            .foregroundStyle(ThemeTokens.amberAccent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Monthly Savings Check-In Due")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(theme.textPrimary)
+                            Text("Upload this month's savings bank statements to refresh cash balances, CWR, and spending patterns.")
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Open Withdrawals") {
+                            store.selectedTab = "withdrawals"
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(14)
+                    .tactile3DCard()
+                }
+
+                if store.isMonthlyCheckInDue {
+                    HStack(spacing: 12) {
+                        Image(systemName: "calendar.badge.exclamationmark")
+                            .font(.system(size: 18))
+                            .foregroundStyle(ThemeTokens.amberAccent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Monthly Savings Check-In Due")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(theme.textPrimary)
+                            Text("Upload your monthly savings bank statements to update balances, CWR, and spending patterns.")
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Upload Statements") {
+                            store.selectedTab = "withdrawals"
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(14)
+                    .tactile3DCard()
+                }
+
                 // 2x2 METRIC GRID
                 LazyVGrid(columns: columns, spacing: 20) {
 

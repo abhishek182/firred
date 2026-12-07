@@ -103,4 +103,67 @@ public struct GemmaContextBuilder: Sendable {
         <start_of_turn>model
         """
     }
+
+    /// Formats a bank statement cashflow extraction prompt for on-device Gemma.
+    public func buildBankStatementExtractionPrompt(
+        rawText: String,
+        currency: CurrencyCode,
+        knownSelfAccountHints: [String] = []
+    ) -> String {
+        let maxChars = 6000
+        let truncated = rawText.count > maxChars ? String(rawText.prefix(maxChars)) + "\n...[truncated]" : rawText
+        let hintsText = knownSelfAccountHints.isEmpty ? "None provided" : knownSelfAccountHints.joined(separator: ", ")
+
+        return """
+        <bos><start_of_turn>user
+        You are an on-device, air-gapped financial parser analyzing a savings/checking bank statement.
+        Extract openingBalance, closingBalance, and each transaction into strict JSON.
+
+        Rules:
+        1. COPY ALL NUMBERS (balances, amounts) VERBATIM. Never invent or estimate amounts.
+        2. Set "openingBalance" and "closingBalance" ONLY if explicitly stated in this text excerpt; otherwise set them to null (never use 0 or guess).
+        3. Currency is \(currency.rawValue).
+        4. Known user self-accounts (transfers to/from these are self-transfers, NOT spending): [\(hintsText)].
+        5. Set "direction" to "DEBIT" or "CREDIT".
+        6. Set "channel" to one of: UPI, CC_BILL, NEFT_IMPS, DEBIT_CARD, ACH_WIRE, INTEREST, OTHER.
+        7. Set "category" to one of:
+           - CREDIT_CARD_BILL (payments to CRED, BillDesk, HDFC/ICICI/SBI/Amex/Axis Card)
+           - UPI_EVERYDAY (small-ticket UPI merchant/person payments)
+           - HOUSING_UTILITIES (rent, electricity, water, internet, broadband, gas)
+           - FOOD_DINING (Swiggy, Zomato, restaurants, groceries, BigBasket, Blinkit)
+           - TRAVEL_LEISURE (flights, hotels, Uber, Ola, IRCTC, entertainment)
+           - HEALTH_MEDICAL (pharmacy, hospital, doctor, insurance)
+           - SHOPPING (Amazon, Flipkart, retail)
+           - ONE_OFF_CAPITAL (large vehicle/renovation/appliances)
+           - SELF_TRANSFER (transfers between the user's own savings accounts)
+           - INVESTMENT_TRANSFER (Zerodha, Groww, CAMS, Kuvera, INDmoney, PPF, NPS, MF SIP, Fixed Deposit, Term Deposit)
+           - INCOME_INFLOW (interest, dividends, refunds, credits)
+           - OTHER_SPEND (other true expenses)
+        7. Set "isSelfTransfer": true if the transaction is a transfer between the user's own accounts.
+
+        Output JSON schema:
+        {
+          "institution": "string",
+          "openingBalance": 250000.0,
+          "closingBalance": 195000.0,
+          "transactions": [
+            {
+              "date": "2026-11-05",
+              "narration": "UPI-SWIGGY-12345",
+              "merchant": "Swiggy",
+              "amount": 640.0,
+              "direction": "DEBIT",
+              "channel": "UPI",
+              "category": "FOOD_DINING",
+              "isSelfTransfer": false
+            }
+          ]
+        }
+
+        Statement Text:
+        \(truncated)
+        <end_of_turn>
+        <start_of_turn>model
+        """
+    }
 }

@@ -17,6 +17,12 @@ public enum ExpenseType: String, Codable, Sendable, CaseIterable, Identifiable {
     }
 }
 
+/// Origin of a withdrawal record in the ledger.
+public enum WithdrawalSourceKind: String, Codable, Sendable, CaseIterable {
+    case manual = "MANUAL"
+    case bankStatementImport = "BANK_STATEMENT"
+}
+
 /// A logged withdrawal or decumulation event from a specific account.
 public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
     public var id: UUID
@@ -30,6 +36,8 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
     public var expenseType: ExpenseType
     public var category: String
     public var notes: String
+    public var sourceKind: WithdrawalSourceKind
+    public var statementImportId: UUID?
 
     public init(
         id: UUID = UUID(),
@@ -42,7 +50,9 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
         sourceJurisdiction: CountryJurisdiction,
         expenseType: ExpenseType,
         category: String,
-        notes: String = ""
+        notes: String = "",
+        sourceKind: WithdrawalSourceKind = .manual,
+        statementImportId: UUID? = nil
     ) {
         self.id = id
         self.date = date
@@ -55,5 +65,24 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
         self.expenseType = expenseType
         self.category = category
         self.notes = notes
+        self.sourceKind = sourceKind
+        self.statementImportId = statementImportId
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.date = try container.decode(Date.self, forKey: .date)
+        self.amountNative = try container.decode(Decimal.self, forKey: .amountNative)
+        self.currency = try container.decode(CurrencyCode.self, forKey: .currency)
+        self.amountInBaseCurrency = try container.decode(Decimal.self, forKey: .amountInBaseCurrency)
+        self.sourceAccountId = try container.decode(UUID.self, forKey: .sourceAccountId)
+        self.sourceAccountName = try container.decode(String.self, forKey: .sourceAccountName)
+        self.sourceJurisdiction = try container.decode(CountryJurisdiction.self, forKey: .sourceJurisdiction)
+        self.expenseType = try container.decode(ExpenseType.self, forKey: .expenseType)
+        self.category = try container.decode(String.self, forKey: .category)
+        self.notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        self.sourceKind = try container.decodeIfPresent(WithdrawalSourceKind.self, forKey: .sourceKind) ?? .manual
+        self.statementImportId = try container.decodeIfPresent(UUID.self, forKey: .statementImportId)
     }
 }

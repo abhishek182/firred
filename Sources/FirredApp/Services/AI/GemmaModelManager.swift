@@ -64,6 +64,13 @@ public actor GemmaModelManager {
             }
         }
 
+        // 4. Check local workspace Resources/Models directory (for `swift run FirredApp` development builds)
+        let workspaceCandidate = URL(fileURLWithPath: fileManager.currentDirectoryPath)
+            .appendingPathComponent("Sources/FirredApp/Resources/Models/gemma-2-2b-it-4bit")
+        if fileManager.fileExists(atPath: workspaceCandidate.path) {
+            return workspaceCandidate
+        }
+
         return nil
     }
 

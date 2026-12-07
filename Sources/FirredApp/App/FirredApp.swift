@@ -21,6 +21,18 @@ struct FirredApp: App {
                         .environment(store)
                         .interactiveDismissDisabled(true)
                 }
+                .task {
+                    await ReminderService.shared.syncMonthlyReminder(
+                        enabled: store.profile.isMonthlyReminderEnabled,
+                        dayOfMonth: store.profile.monthlyCheckInDay
+                    )
+                }
+                .task {
+                    await ReminderService.shared.syncMonthlyReminder(
+                        enabled: store.profile.isMonthlyReminderEnabled,
+                        dayOfMonth: store.profile.monthlyCheckInDay
+                    )
+                }
         }
         .windowStyle(.hiddenTitleBar)
     }

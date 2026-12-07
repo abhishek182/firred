@@ -6,7 +6,16 @@ public struct WithdrawalsView: View {
     @Environment(AppStore.self) private var store
 
     @State private var isPresentingAddSheet = false
+    @State private var isPresentingImportSheet = false
+    @State private var importPreselectedAccountId: UUID? = nil
     @State private var editingRecord: WithdrawalRecord? = nil
+    @State private var selectedSection: WithdrawalsSection = .ledger
+
+    private enum WithdrawalsSection: String, CaseIterable, Identifiable {
+        case ledger = "Ledger & Check-In"
+        case patterns = "Spending Patterns"
+        var id: String { rawValue }
+    }
 
     public init() {}
 
@@ -34,8 +43,19 @@ public struct WithdrawalsView: View {
 
                     Spacer()
 
-                    Button(action: { isPresentingAddSheet = true }) {
-                        Label("Log Withdrawal", systemImage: "plus.circle.fill")
+                    Picker("", selection: $selectedSection) {
+                        ForEach(WithdrawalsSection.allCases) { sec in
+                            Text(sec.rawValue).tag(sec)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 260)
+
+                    Button(action: {
+                        importPreselectedAccountId = nil
+                        isPresentingImportSheet = true
+                    }) {
+                        Label("Upload Bank Statement", systemImage: "doc.text.viewfinder")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 14)
@@ -44,9 +64,48 @@ public struct WithdrawalsView: View {
                             .cornerRadius(8)
                     }
                     .buttonStyle(.plain)
+
+                    Button(action: { isPresentingAddSheet = true }) {
+                        Label("Log Withdrawal", systemImage: "plus.circle")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(theme.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .insetPanel()
+                    }
+                    .buttonStyle(.plain)
                 }
 
-                if store.withdrawals.isEmpty {
+                // Actual CWR & Monthly Budget Pace Strip
+                HStack(spacing: 14) {
+                    metricTile(
+                        title: "Actual CWR (vs \(store.formatPercent(store.profile.targetSWRPercent)) SWR)",
+                        value: store.formatPercent(store.currentWithdrawalRate),
+                        subtitle: "Annualized spend: \(store.formatCompactMoney(store.annualizedActualSpendBase))",
+                        accent: store.currentWithdrawalRate <= store.profile.targetSWRPercent ? ThemeTokens.emeraldAccent : ThemeTokens.amberAccent
+                    )
+                    metricTile(
+                        title: "This Month Spend",
+                        value: store.formatCompactMoney(store.currentMonthSpendBase),
+                        subtitle: "Monthly budget: \(store.formatCompactMoney(store.monthlyBaselineSpendingBase))",
+                        accent: store.currentMonthSpendBase <= store.monthlyBaselineSpendingBase || store.monthlyBaselineSpendingBase == 0 ? ThemeTokens.emeraldAccent : ThemeTokens.roseAccent
+                    )
+                    metricTile(
+                        title: "YTD Burn vs Safe Cap",
+                        value: store.formatCompactMoney(store.ytdBurnBase),
+                        subtitle: "Safe annual cap: \(store.formatCompactMoney(store.safeSpendingLimitBase))",
+                        accent: theme.textPrimary
+                    )
+                }
+
+                if selectedSection == .patterns {
+                    SpendingPatternsView()
+                } else {
+                    if !store.savingsAccounts.isEmpty {
+                        monthlyCheckInCard(theme: theme)
+                    }
+
+                    if store.withdrawals.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "arrow.up.right.circle")
                             .font(.system(size: 32))
@@ -90,15 +149,91 @@ public struct WithdrawalsView: View {
                         }
                     }
                 }
+                }
             }
             .padding(28)
         }
         .sheet(isPresented: $isPresentingAddSheet) {
             WithdrawalEditorSheet(record: nil)
         }
+        .sheet(isPresented: $isPresentingImportSheet) {
+            BankStatementImportSheet(preselectedAccountId: importPreselectedAccountId)
+        }
         .sheet(item: $editingRecord) { record in
             WithdrawalEditorSheet(record: record)
         }
+    }
+
+    @ViewBuilder
+    private func metricTile(title: String, value: String, subtitle: String, accent: Color) -> some View {
+        let theme = TactileTheme(colorScheme: colorScheme)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(theme.textSecondary)
+            Text(value)
+                .font(.system(size: 20, weight: .black, design: .monospaced))
+                .foregroundStyle(accent)
+            Text(subtitle)
+                .font(.caption2)
+                .foregroundStyle(theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .tactile3DCard()
+    }
+
+    @ViewBuilder
+    private func monthlyCheckInCard(theme: TactileTheme) -> some View {
+        let cal = Calendar.current
+        let nowComps = cal.dateComponents([.year, .month], from: Date())
+        let importedIds = Set(
+            store.statementImports
+                .filter { cal.dateComponents([.year, .month], from: $0.statementMonth) == nowComps }
+                .map { $0.accountId }
+        )
+
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Monthly Savings Check-In (\(Date().formatted(.dateTime.month(.wide).year())))", systemImage: "calendar.badge.checkmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(theme.textPrimary)
+                Spacer()
+                Text("\(importedIds.count)/\(store.savingsAccounts.count) statements uploaded")
+                    .font(.caption)
+                    .foregroundStyle(theme.textSecondary)
+            }
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
+                ForEach(store.savingsAccounts) { acc in
+                    let isDone = importedIds.contains(acc.id)
+                    HStack(spacing: 8) {
+                        Image(systemName: isDone ? "checkmark.circle.fill" : "circle.dashed")
+                            .foregroundStyle(isDone ? ThemeTokens.emeraldAccent : ThemeTokens.amberAccent)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(acc.name)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(theme.textPrimary)
+                                .lineLimit(1)
+                            Text(store.formatCompactMoney(acc.totalBalanceNative, in: acc.nativeCurrency))
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(theme.textSecondary)
+                        }
+                        Spacer()
+                        Button(isDone ? "Re-upload" : "Upload") {
+                            importPreselectedAccountId = acc.id
+                            isPresentingImportSheet = true
+                        }
+                        .font(.system(size: 11, weight: .bold))
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(10)
+                    .insetPanel()
+                }
+            }
+        }
+        .padding(16)
+        .tactile3DCard()
     }
 }
 
