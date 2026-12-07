@@ -7,7 +7,7 @@ What exists, what is missing, and a suggested order. Status reflects `main` as o
 - **Core engine**: models, `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `CurrencyConverter`, with unit tests.
 - **Onboarding**: three-step wizard with deterministic parsers, confidence thresholds and review table.
 - **Statement parsers**: CAMS CAS PDF, INDmoney PDF/CSV, Zerodha, Schwab, Merrill, XLSX, generic CSV.
-- **Cockpit**: live net worth, CWR gauge, cash cushion, annual spend, allocation, recent withdrawals.
+- **Cockpit**: CWR hero with guardrail status and safe-to-spend this month, spending this year, cash runway. Allocation summary lives in Accounts.
 - **Accounts**: add, edit, delete with manual balances; real estate as an asset class.
 - **Withdrawal ledger**: add, edit, delete.
 - **Guardrails**: live status with editable bands, rule toggles and percentages.
@@ -31,7 +31,7 @@ Today: plain JSON files plus `UserDefaults`. `FirredModelContainer` has an empty
 
 - Pick the store: SwiftData `@Model` types, or keep Codable value types and encrypt the JSON. The value-type models are used everywhere, so a SwiftData move needs a mapping layer.
 - Encrypt at rest (Keychain-held key, CryptoKit).
-- Make Settings honest: real storage path, a working export and import.
+- Settings: add a working export and import (storage path is now real).
 - Schema versioning for the JSON or SwiftData store.
 
 ### 3. Prices and FX
