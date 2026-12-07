@@ -3,227 +3,199 @@ import FirredCore
 
 /// Overview screen. Answers one question first: "Am I spending safely?"
 /// Hero = current withdrawal rate vs. guardrails and what is safe to spend this month.
-/// Below it: spending this year and cash runway. Allocation detail lives in Accounts.
+/// Below it: net worth, spending this year and cash runway. Allocation detail lives in Accounts.
+/// Title and subtitle come from the window toolbar (`AppSection.overview`).
 public struct CockpitView: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.colorScheme) var colorScheme
 
     public init() {}
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Cockpit")
-                        .font(.system(size: 22, weight: .black))
-                        .foregroundStyle(theme.textPrimary)
-                    Text("Are you spending at a safe rate?")
-                        .font(.callout)
-                        .foregroundStyle(theme.textSecondary)
-                }
-
+            VStack(alignment: .leading, spacing: FirredSpacing.l) {
                 if store.isMonthlyCheckInDue {
-                    checkInBanner(theme: theme)
+                    checkInBanner
                 }
 
-                heroCard(theme: theme)
+                heroCard
 
-                HStack(alignment: .top, spacing: 20) {
-                    spendingThisYearCard(theme: theme)
-                    cashRunwayCard(theme: theme)
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 240), spacing: FirredSpacing.l, alignment: .top)],
+                    alignment: .leading,
+                    spacing: FirredSpacing.l
+                ) {
+                    netWorthTile
+                    spendingThisYearTile
+                    cashRunwayTile
                 }
             }
-            .padding(28)
-            .frame(maxWidth: 1100, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .firredPage()
         }
     }
 
     // MARK: - Check-in banner
 
-    @ViewBuilder
-    private func checkInBanner(theme: TactileTheme) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "calendar.badge.exclamationmark")
-                .font(.title3)
-                .foregroundStyle(ThemeTokens.amberAccent)
+    private var checkInBanner: some View {
+        HStack(spacing: FirredSpacing.m) {
+            Image(systemName: "calendar.badge.clock")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.accentColor.opacity(0.12)))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Monthly check-in due")
+                Text("\(Date().formatted(.dateTime.month(.wide))) check-in")
                     .font(.headline)
-                    .foregroundStyle(theme.textPrimary)
-                Text("Upload this month's bank statements to refresh balances and spending.")
-                    .font(.callout)
-                    .foregroundStyle(theme.textSecondary)
+                Text("Import this month's bank statements to update balances and spending.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            Button("Upload Statements") {
-                store.selectedTab = "withdrawals"
+            Spacer(minLength: FirredSpacing.m)
+            Button("Import Statements") {
+                store.selectedTab = AppSection.spending.rawValue
             }
-            .buttonStyle(.borderedProminent)
         }
-        .padding(14)
-        .tactile3DCard()
+        .firredCard(padding: 14)
     }
 
     // MARK: - Hero
 
-    @ViewBuilder
-    private func heroCard(theme: TactileTheme) -> some View {
+    private var heroCard: some View {
         let status = store.guardrailStatus
         let hasLoggedSpending = !store.spendWithdrawals.isEmpty
-        let safeThisMonth = max(Decimal.zero, store.monthlySafeLimitBase - store.currentMonthSpendBase)
+        let limit = store.monthlySafeLimitBase
+        let spentThisMonth = store.currentMonthSpendBase
+        let safeThisMonth = max(Decimal.zero, limit - spentThisMonth)
+        let monthFraction: Double = limit > 0 ? NSDecimalNumber(decimal: spentThisMonth / limit).doubleValue : 0
+        let profile = store.profile
 
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    StatusPill(status: status)
-
-                    Text("Current withdrawal rate")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.textSecondary)
-
-                    Text(store.formatPercent(store.currentWithdrawalRate))
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(theme.textPrimary)
-                        .accessibilityLabel("Current withdrawal rate \(store.formatPercent(store.currentWithdrawalRate))")
-
-                    Text(hasLoggedSpending
-                         ? status.recommendation
-                         : "Based on your planned budget. Log withdrawals or import a bank statement to use your actual spending.")
-                        .font(.callout)
-                        .foregroundStyle(theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: FirredSpacing.xl) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: FirredSpacing.xxl) {
+                    rateBlock(status: status, hasLoggedSpending: hasLoggedSpending)
+                    Spacer(minLength: 0)
+                    monthBlock(safe: safeThisMonth, spent: spentThisMonth, limit: limit, fraction: monthFraction)
+                        .frame(width: 300)
                 }
-
-                Spacer(minLength: 0)
-
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text("Safe to spend this month")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.textSecondary)
-                    Text(store.formatMoney(safeThisMonth))
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(theme.textPrimary)
-                    Text("of \(store.formatMoney(store.monthlySafeLimitBase)) monthly limit")
-                        .font(.callout)
-                        .foregroundStyle(theme.textSecondary)
+                VStack(alignment: .leading, spacing: FirredSpacing.l) {
+                    rateBlock(status: status, hasLoggedSpending: hasLoggedSpending)
+                    monthBlock(safe: safeThisMonth, spent: spentThisMonth, limit: limit, fraction: monthFraction)
                 }
             }
 
             GuardrailCorridorBar(
                 currentRate: store.currentWithdrawalRate,
-                lower: store.profile.lowerGuardrailPercent,
-                target: store.profile.targetSWRPercent,
-                upper: store.profile.upperGuardrailPercent,
-                tint: status.tint,
-                formatPercent: { store.formatPercent($0) }
+                lower: profile.lowerGuardrailPercent,
+                upper: profile.upperGuardrailPercent,
+                formatPercent: { store.formatPercent($0, decimals: 1) }
             )
 
-            Divider()
-
             HStack {
-                Text("Net worth ").foregroundStyle(theme.textSecondary)
-                    + Text(store.formatMoney(store.totalNetWorthInBaseCurrency)).foregroundStyle(theme.textPrimary).bold()
                 Spacer()
-                Button("Adjust guardrails") {
-                    store.selectedTab = "guardrails"
+                Button("Adjust Guardrails") {
+                    store.selectedTab = AppSection.guardrails.rawValue
                 }
                 .buttonStyle(.link)
             }
             .font(.callout)
         }
-        .padding(22)
-        .tactile3DCard()
+        .firredCard(padding: 24)
     }
 
-    // MARK: - Spending this year
+    private func rateBlock(status: GuardrailStatus, hasLoggedSpending: Bool) -> some View {
+        VStack(alignment: .leading, spacing: FirredSpacing.s) {
+            StatusBadge(status.plainLabel, systemImage: status.symbol, tone: status.tone)
 
-    @ViewBuilder
-    private func spendingThisYearCard(theme: TactileTheme) -> some View {
+            HStack(spacing: 4) {
+                Text("Withdrawal rate")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                InfoButton("The share of your investable money you take out each year. Lower is safer.")
+            }
+            .padding(.top, FirredSpacing.xs)
+
+            Text(store.formatPercent(store.currentWithdrawalRate, decimals: 1))
+                .font(.system(size: 48, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .accessibilityLabel("Withdrawal rate \(store.formatPercent(store.currentWithdrawalRate, decimals: 1))")
+
+            Text(hasLoggedSpending
+                 ? status.recommendation
+                 : "Based on your planned budget. Log withdrawals or import a bank statement to use your actual spending.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 440, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func monthBlock(safe: Decimal, spent: Decimal, limit: Decimal, fraction: Double) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Left to spend in \(Date().formatted(.dateTime.month(.wide)))")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            Text(store.formatMoney(safe))
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            ProgressView(value: min(max(fraction, 0), 1))
+                .tint(fraction > 1 ? StatusTone.negative.color : StatusTone.accent.color)
+            Text("\(store.formatMoney(spent)) spent of \(store.formatMoney(limit))")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .padding(FirredSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
+    }
+
+    // MARK: - Tiles
+
+    private var netWorthTile: some View {
+        Button {
+            store.selectedTab = AppSection.accounts.rawValue
+        } label: {
+            StatTile(
+                "Net worth",
+                value: store.formatMoney(store.totalNetWorthInBaseCurrency),
+                caption: "See accounts →"
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var spendingThisYearTile: some View {
         let spent = store.ytdBurnBase
         let limit = store.safeSpendingLimitBase
-        let fraction: Double = limit > 0
-            ? NSDecimalNumber(decimal: spent / limit).doubleValue
-            : 0
-        let latest = store.spendWithdrawals.max(by: { $0.date < $1.date })
+        let fraction: Double = limit > 0 ? NSDecimalNumber(decimal: spent / limit).doubleValue : 0
 
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Spending this year")
-                .font(.headline)
-                .foregroundStyle(theme.textPrimary)
-
-            Text(store.formatMoney(spent))
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(theme.textPrimary)
-
-            ProgressView(value: min(max(fraction, 0), 1))
-                .tint(fraction > 1 ? ThemeTokens.roseAccent : Color.accentColor)
-
-            Text("of \(store.formatMoney(limit)) safe annual limit")
-                .font(.callout)
-                .foregroundStyle(theme.textSecondary)
-
-            Spacer(minLength: 0)
-
-            Group {
-                if let latest {
-                    Text("Last withdrawal \(latest.date.formatted(.dateTime.day().month(.abbreviated))), \(store.formatCompactMoney(latest.amountNative, in: latest.currency))")
-                } else {
-                    Text("No withdrawals logged yet")
-                }
-            }
-            .font(.footnote)
-            .foregroundStyle(theme.textSecondary)
+        return Button {
+            store.selectedTab = AppSection.spending.rawValue
+        } label: {
+            StatTile(
+                "Spent this year",
+                value: store.formatMoney(spent),
+                caption: "of \(store.formatMoney(limit)) planned",
+                progress: fraction,
+                progressTone: fraction > 1 ? .negative : .accent
+            )
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-        .tactile3DCard()
-        .contentShape(Rectangle())
-        .onTapGesture { store.selectedTab = "withdrawals" }
-        .accessibilityAddTraits(.isButton)
+        .buttonStyle(.plain)
     }
 
-    // MARK: - Cash runway
-
-    @ViewBuilder
-    private func cashRunwayCard(theme: TactileTheme) -> some View {
+    private var cashRunwayTile: some View {
         let months = store.cashRunwayMonths
         let target = Double(store.profile.cashCushionTargetMonths)
         let fraction = target > 0 ? months / target : 0
-        let isShort = months < target
 
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Cash runway")
-                .font(.headline)
-                .foregroundStyle(theme.textPrimary)
-
-            Text("\(Int(months.rounded())) months")
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(theme.textPrimary)
-
-            ProgressView(value: min(max(fraction, 0), 1))
-                .tint(isShort ? ThemeTokens.amberAccent : ThemeTokens.emeraldAccent)
-
-            Text("Target \(store.profile.cashCushionTargetMonths) months of essential spending")
-                .font(.callout)
-                .foregroundStyle(theme.textSecondary)
-
-            Spacer(minLength: 0)
-
-            Text("\(store.formatMoney(store.bucket1CashBase)) in instant-access cash")
-                .font(.footnote)
-                .foregroundStyle(theme.textSecondary)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-        .tactile3DCard()
-        .help("Cash kept aside so you never have to sell investments in a downturn.")
+        return StatTile(
+            "Cash runway",
+            value: "\(Int(months.rounded())) months",
+            caption: "\(store.formatMoney(store.bucket1CashBase)) in cash · target \(store.profile.cashCushionTargetMonths) months",
+            help: "How long your cash lasts at your current spending, without selling investments.",
+            progress: fraction,
+            progressTone: months < target ? .caution : .positive
+        )
     }
 }
 
@@ -249,77 +221,78 @@ extension GuardrailStatus {
         }
     }
 
-    var tint: Color {
+    var tone: StatusTone {
         switch self {
-        case .prosperityAllowed, .safeCorridor: return ThemeTokens.emeraldAccent
-        case .caution: return ThemeTokens.amberAccent
-        case .capitalPreservationTriggered: return ThemeTokens.roseAccent
+        case .prosperityAllowed, .safeCorridor: return .positive
+        case .caution: return .caution
+        case .capitalPreservationTriggered: return .negative
         }
     }
+
+    var tint: Color { tone.color }
 }
 
-private struct StatusPill: View {
-    let status: GuardrailStatus
-
-    var body: some View {
-        Label(status.plainLabel, systemImage: status.symbol)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(status.tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(status.tint.opacity(0.14)))
-    }
-}
-
-/// Horizontal bar showing the current rate against the lower guardrail, target SWR and upper guardrail.
-private struct GuardrailCorridorBar: View {
+/// Three-zone bar: room to spend more (below the lower guardrail), safe range, cut back (above the upper).
+/// A marker shows the current withdrawal rate.
+struct GuardrailCorridorBar: View {
     let currentRate: Double
     let lower: Double
-    let target: Double
     let upper: Double
-    let tint: Color
     let formatPercent: (Double) -> String
 
-    private var scaleMax: Double { max(upper * 1.25, currentRate * 1.05, 0.01) }
+    private var scaleMax: Double { max(upper * 1.4, currentRate * 1.1, 0.01) }
 
-    private func position(_ value: Double, in width: CGFloat) -> CGFloat {
-        width * CGFloat(min(max(value / scaleMax, 0), 1))
+    private func fraction(_ value: Double) -> CGFloat {
+        CGFloat(min(max(value / scaleMax, 0), 1))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: FirredSpacing.s) {
             GeometryReader { geo in
                 let w = geo.size.width
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.secondary.opacity(0.18))
-                    // Safe corridor between the guardrails
-                    Capsule()
-                        .fill(Color.secondary.opacity(0.18))
-                        .frame(width: max(0, position(upper, in: w) - position(lower, in: w)))
-                        .offset(x: position(lower, in: w))
-                    Capsule()
-                        .fill(tint)
-                        .frame(width: position(currentRate, in: w))
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.7))
-                        .frame(width: 2, height: 16)
-                        .offset(x: position(target, in: w) - 1)
+                let lowerX = w * fraction(lower)
+                let upperX = w * fraction(upper)
+                let markerX = w * fraction(currentRate)
+
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 2) {
+                        Capsule().fill(StatusTone.accent.color.opacity(0.25)).frame(width: max(0, lowerX - 1))
+                        Rectangle().fill(StatusTone.positive.color.opacity(0.35)).frame(width: max(0, upperX - lowerX - 2))
+                        Capsule().fill(StatusTone.negative.color.opacity(0.25))
+                    }
+                    .frame(height: 10)
+                    .clipShape(Capsule())
+                    .offset(y: 22)
+
+                    Text("You · \(formatPercent(currentRate))")
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .fixedSize()
+                        .position(x: min(max(markerX, 40), w - 40), y: 8)
+
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Color.primary)
+                        .frame(width: 3, height: 22)
+                        .position(x: markerX, y: 27)
                 }
             }
-            .frame(height: 10)
+            .frame(height: 38)
 
             HStack {
-                Text("Lower \(formatPercent(lower))")
+                Text("Room to spend more")
+                    .foregroundStyle(StatusTone.accent.color)
                 Spacer()
-                Text("Target \(formatPercent(target))").fontWeight(.semibold)
+                Text("Safe range \(formatPercent(lower)) – \(formatPercent(upper))")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(StatusTone.positive.color)
                 Spacer()
-                Text("Upper \(formatPercent(upper))")
+                Text("Cut back")
+                    .foregroundStyle(StatusTone.negative.color)
             }
             .font(.caption)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Withdrawal rate \(formatPercent(currentRate)). Target \(formatPercent(target)), guardrails \(formatPercent(lower)) to \(formatPercent(upper)).")
+        .accessibilityLabel("Withdrawal rate \(formatPercent(currentRate)). Safe range \(formatPercent(lower)) to \(formatPercent(upper)).")
     }
 }
