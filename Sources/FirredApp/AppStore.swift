@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import Observation
 import FirredCore
 
@@ -15,7 +16,12 @@ public final class AppStore {
     public var baseCurrency: CurrencyCode = .inr
     public var isPrivacyMaskActive: Bool = false
     public var isGemmaCopilotOpen: Bool = false
-    public var appTheme: AppTheme = .system
+    public var appTheme: AppTheme = .system {
+        didSet {
+            UserDefaults.standard.set(appTheme.rawValue, forKey: Self.appThemeKey)
+            applyAppearance()
+        }
+    }
     public var isRefreshingQuotes: Bool = false
     public var lastQuoteRefreshDate: Date = Date()
 
@@ -40,6 +46,8 @@ public final class AppStore {
     private static var accountsURL: URL {
         storageDirectory.appendingPathComponent("accounts.json")
     }
+
+    private static let appThemeKey = "firred.appTheme"
 
     private static var withdrawalsURL: URL {
         storageDirectory.appendingPathComponent("withdrawals.json")
@@ -112,6 +120,16 @@ public final class AppStore {
         }
 
         self.converter = converter
+
+        if let savedThemeRaw = UserDefaults.standard.string(forKey: Self.appThemeKey),
+           let savedTheme = AppTheme(rawValue: savedThemeRaw) {
+            self.appTheme = savedTheme
+        }
+        applyAppearance()
+    }
+
+    public func applyAppearance() {
+        NSApp?.appearance = appTheme.nsAppearance
     }
 
     // MARK: - Core Net Worth Calculations

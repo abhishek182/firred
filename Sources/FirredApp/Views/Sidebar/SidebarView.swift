@@ -74,7 +74,8 @@ public struct SidebarView: View {
             .padding(10)
             .insetPanel()
         }
-        .padding(14)
+        .padding(.top, 44)
+        .padding([.horizontal, .bottom], 14)
         .frame(width: 240)
         .background(colorScheme == .dark ? Color(hex: "12141b") : Color(hex: "f1f5f9"))
     }

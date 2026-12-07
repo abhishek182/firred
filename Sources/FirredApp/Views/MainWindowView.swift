@@ -122,11 +122,12 @@ public struct MainWindowView: View {
             }
         }
         .background(theme.windowBackground) // SYNCHRONIZED ROOT CANVAS: #0F1015 (Dark) / #E8ECF1 (Light)
+        .ignoresSafeArea(.container, edges: .top)
         .inspector(isPresented: $bindableStore.isGemmaCopilotOpen) {
             GemmaCopilotDrawerView()
         }
-        .preferredColorScheme(
-            store.appTheme == .light ? .light : (store.appTheme == .dark ? .dark : nil)
-        )
+        .onAppear {
+            store.applyAppearance()
+        }
     }
 }
