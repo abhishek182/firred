@@ -4,7 +4,6 @@ import FirredCore
 
 public struct BankStatementImportSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(AppStore.self) private var store
 
     public let preselectedAccountId: UUID?
@@ -69,22 +68,21 @@ public struct BankStatementImportSheet: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Import Savings Bank Statement")
                         .font(.system(size: 18, weight: .black))
-                        .foregroundStyle(theme.textPrimary)
+                        .foregroundStyle(Color.primary)
                     Text("On-device Gemma parses encrypted PDFs/CSVs, filters self-transfers, and updates balances")
                         .font(.caption)
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 Spacer()
                 Button("Close") { dismiss() }
                     .buttonStyle(.plain)
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
             }
 
             // Account & File Selection Bar
@@ -102,7 +100,7 @@ public struct BankStatementImportSheet: View {
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                 }
                 .buttonStyle(.plain)
 
@@ -127,7 +125,7 @@ public struct BankStatementImportSheet: View {
             if needsPassword {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.shield.fill")
-                        .foregroundStyle(ThemeTokens.amberAccent)
+                        .foregroundStyle(StatusTone.caution.color)
                     SecureField("Enter PDF password (not stored)", text: $pdfPassword)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 260)
@@ -138,13 +136,13 @@ public struct BankStatementImportSheet: View {
                     .disabled(pdfPassword.isEmpty || isParsing)
                 }
                 .padding(12)
-                .insetPanel()
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
             }
 
             if let errorMessage {
                 Text(errorMessage)
                     .font(.caption)
-                    .foregroundStyle(ThemeTokens.roseAccent)
+                    .foregroundStyle(StatusTone.negative.color)
             }
 
             if isParsing {
@@ -153,7 +151,7 @@ public struct BankStatementImportSheet: View {
                         .scaleEffect(0.8)
                     Text("Extracting transactions & detecting self-transfers locally on-device...")
                         .font(.caption)
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 .padding(.vertical, 8)
             }
@@ -165,7 +163,7 @@ public struct BankStatementImportSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Statement Month")
                             .font(.caption2)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                         DatePicker("", selection: $statementMonth, displayedComponents: .date)
                             .labelsHidden()
                     }
@@ -173,7 +171,7 @@ public struct BankStatementImportSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Opening Balance (\(currency.rawValue))")
                             .font(.caption2)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                         TextField("Opening Balance", text: $openingBalanceText)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 130)
@@ -182,7 +180,7 @@ public struct BankStatementImportSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Closing Balance (\(currency.rawValue))")
                             .font(.caption2)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                         TextField("Closing Balance", text: $closingBalanceText)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 130)
@@ -191,17 +189,17 @@ public struct BankStatementImportSheet: View {
                     Spacer()
 
                     summaryPill(title: "True Spend", value: store.formatMoney(totalTrueSpendNative, in: currency), color: .red)
-                    summaryPill(title: "Excluded Transfers", value: store.formatMoney(totalExcludedNative, in: currency), color: theme.textSecondary)
-                    summaryPill(title: "Inflows", value: store.formatMoney(totalInflowsNative, in: currency), color: ThemeTokens.emeraldAccent)
+                    summaryPill(title: "Excluded Transfers", value: store.formatMoney(totalExcludedNative, in: currency), color: Color.secondary)
+                    summaryPill(title: "Inflows", value: store.formatMoney(totalInflowsNative, in: currency), color: StatusTone.positive.color)
                     summaryPill(
                         title: "Total Outflow",
                         value: editedResult.totalOutflowNative.map { store.formatMoney($0, in: currency) } ?? "—",
-                        color: theme.textPrimary
+                        color: Color.primary
                     )
                     .help("All money that left the account this period, from the statement summary or from rows that tie out to the balances")
                 }
                 .padding(12)
-                .insetPanel()
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
 
                 if let gap = editedResult.reconciliationGap, !editedResult.reconciles() {
                     Label(
@@ -225,11 +223,11 @@ public struct BankStatementImportSheet: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tx.merchantOrCounterparty)
                                         .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(tx.isExcludedFromSpend ? theme.textSecondary : theme.textPrimary)
+                                        .foregroundStyle(tx.isExcludedFromSpend ? Color.secondary : Color.primary)
                                         .lineLimit(1)
                                     Text("\(tx.date.formatted(date: .abbreviated, time: .omitted)) • \(tx.channel.displayName)")
                                         .font(.system(size: 10))
-                                        .foregroundStyle(theme.textSecondary)
+                                        .foregroundStyle(Color.secondary)
                                 }
 
                                 Spacer()
@@ -247,12 +245,12 @@ public struct BankStatementImportSheet: View {
 
                                 Text((tx.direction == .credit ? "+" : "-") + store.formatMoney(tx.amountNative, in: currency))
                                     .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(tx.direction == .credit ? ThemeTokens.emeraldAccent : (tx.isExcludedFromSpend ? theme.textSecondary : .red))
+                                    .foregroundStyle(tx.direction == .credit ? StatusTone.positive.color : (tx.isExcludedFromSpend ? Color.secondary : .red))
                                     .frame(width: 110, alignment: .trailing)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(theme.cardBackground.opacity(0.6))
+                            .background(Color(nsColor: .controlBackgroundColor).opacity(0.6))
                             .cornerRadius(6)
                         }
                     }
@@ -262,13 +260,13 @@ public struct BankStatementImportSheet: View {
                 VStack(spacing: 10) {
                     Image(systemName: "doc.text.magnifyingglass")
                         .font(.system(size: 32))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                     Text("Select a savings account and drop your monthly bank statement (PDF or CSV).")
                         .font(.callout)
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 200)
-                .insetPanel()
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
             }
 
             HStack {
