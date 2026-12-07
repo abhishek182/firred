@@ -22,7 +22,6 @@ struct FirredApp: App {
                         .interactiveDismissDisabled(true)
                 }
         }
-        .windowStyle(.titleBar)
-        .windowToolbarStyle(.unified)
+        .windowStyle(.hiddenTitleBar)
     }
 }
