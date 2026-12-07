@@ -378,4 +378,24 @@ final class BankStatementParsingTests: XCTestCase {
         XCTAssertEqual(merged.transactions.map(\.amountNative), [10000])
         XCTAssertTrue(merged.reconciles())
     }
+
+    func testBroughtForwardOpeningAndPageTotalsEndTable() {
+        let text = """
+        Statement of Transactions in Savings Account XXXX1234 in INR
+        DATE MODE PARTICULARS DEPOSITS WITHDRAWALS BALANCE
+        01-11-2026 B/F 1,00,000.00
+        03-11-2026 UPI/GROCER/abc 2,500.00 97,500.00
+        10-11-2026 NEFT/INTEREST 1,200.00 98,700.00
+        Total: 1,200.00 2,500.00 98,700.00
+        Legend: page 1 of 2 10 items
+        DATE MODE PARTICULARS DEPOSITS WITHDRAWALS BALANCE
+        20-11-2026 ATM/CASH 8,700.00 90,000.00
+        Total: 0.00 8,700.00 90,000.00
+        """
+        let r = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertEqual(r.openingBalanceNative, Decimal(100000))
+        XCTAssertEqual(r.closingBalanceNative, Decimal(90000))
+        XCTAssertEqual(r.transactions.count, 3)
+        XCTAssertTrue(r.reconciles())
+    }
 }

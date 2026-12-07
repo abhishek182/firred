@@ -48,6 +48,8 @@ public struct BankStatementHeuristicParser: Sendable {
 
         for block in blocks {
             let bodyAfterDate = String(block.text.dropFirst(block.matchedDateLength))
+            // The brought-forward row is the opening balance, not a transaction.
+            if isBroughtForwardRow(block.text.lowercased()) { continue }
             let amounts = extractDecimalTokens(from: bodyAfterDate)
             guard !amounts.isEmpty else { continue }
 
@@ -238,6 +240,13 @@ public struct BankStatementHeuristicParser: Sendable {
                 }
             }
 
+            // ICICI / Yes Bank style: first table row is "<date> B/F <balance>"
+            if openingBalance == nil, openingMatch == nil, isBroughtForwardRow(lower),
+               let amt = extractDecimalTokens(from: line).last {
+                openingBalance = amt
+                continue
+            }
+
             if openingBalance == nil, let range = openingMatch {
                 let afterLabel = String(line[range.upperBound...])
                 let next = Array(lines.dropFirst(idx + 1).prefix(3))
@@ -274,10 +283,18 @@ public struct BankStatementHeuristicParser: Sendable {
         if ["closing balance", "closing bal", "ending balance"].contains(where: lower.hasPrefix) {
             return true
         }
+        // Per-page totals ("Total: deposits withdrawals balance") end the table on that page.
+        if lower.hasPrefix("total:") || lower.hasPrefix("total ") && extractDecimalTokens(from: lower).count >= 2 {
+            return true
+        }
         if lower.hasPrefix("total withdrawal") || lower.hasPrefix("total sweep") {
             return true
         }
         return false
+    }
+
+    private func isBroughtForwardRow(_ lower: String) -> Bool {
+        lower.range(of: #"(^|\s)b/f(\s|$)"#, options: .regularExpression) != nil
     }
 
     private func isTransactionTableHeader(_ lower: String) -> Bool {

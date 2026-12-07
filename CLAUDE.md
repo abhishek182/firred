@@ -8,6 +8,7 @@ Firred: native macOS (14+) decumulation cockpit for FIRE retirees. Local-first, 
 swift build                      # all targets
 swift run FirredApp              # launch the macOS app
 swift run FirredCLI [files...]   # run statement parsers on files (defaults to samples/*)
+swift run FirredCLI --bank [--dump-dir DIR] samples/*.pdf   # bank statements: balances, row totals, reconciliation gap
 swift test                       # FirredCoreTests
 swift test --filter GuytonKlingerTests
 scripts/setup_gemma_model.sh     # download Gemma 2 2B 4-bit (MLX) to ~/Library/Application Support/Firred/Models
