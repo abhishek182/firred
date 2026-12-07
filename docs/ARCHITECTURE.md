@@ -71,7 +71,7 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 | Sidebar item | View | What works |
 | --- | --- | --- |
 | Overview | `CockpitView` | Hero: CWR with plain-language guardrail status, corridor bar (lower/target/upper), safe-to-spend this month, net worth. Two cards: spending this year vs safe annual limit, cash runway vs target. Monthly check-in banner when due. All live from `AppStore`. |
-| Accounts | `AccountsView` | Net worth summary split by access (cash / investments / locked) and home vs offshore. List, add, edit, delete accounts with manual balance; add and edit real estate. |
+| Accounts | `AccountsView` | Summary card: net worth (home vs abroad), usable within a few days, locked or slow to sell, and an allocation bar by category. Accounts grouped into collapsible `AssetGroup` categories (Cash & Savings, Mutual Funds, Stocks & ETFs, Fixed Income, Retirement, Gold & Others, Real Estate) via `AssetGroupSummary`, each with icon, share and subtotal; rows show an availability chip and an actions menu. Add (account or property) in the toolbar; empty state via `ContentUnavailableView`. Add, edit, delete accounts with manual balance; add and edit real estate. |
 | Spending | `WithdrawalsView` | Log, edit, delete withdrawals with source account, currency, expense type. |
 | Guardrails | `GuardrailsView` | Live status, editable target and bands, rule toggles, cut/raise percentages, reset to defaults. Inflation-skip status reads a manual `isPriorYearReturnNegative` flag. |
 | (hidden) | `SimulationsView` | Static mockup, not in the sidebar until a Monte Carlo engine exists (`AppSection.visible`). |

@@ -2,7 +2,6 @@ import SwiftUI
 import FirredCore
 
 public struct AccountsView: View {
-    @Environment(\.colorScheme) var colorScheme
     @Environment(AppStore.self) private var store
 
     @State private var isPresentingAddAccount = false
@@ -10,107 +9,51 @@ public struct AccountsView: View {
     @State private var editingAccount: Account? = nil
     @State private var editingRealEstateAccount: Account? = nil
     @State private var accountToDelete: Account? = nil
+    /// Groups the user has collapsed. Everything starts expanded.
+    @State private var collapsedGroups: Set<AssetGroup> = []
 
     public init() {}
 
+    private var summaries: [AssetGroupSummary] {
+        AssetGroupSummary.summarize(store.accounts) { account in
+            store.converter.convert(amount: account.totalBalanceNative, from: account.nativeCurrency, to: store.baseCurrency)
+        }
+    }
+
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Accounts & Balances")
-                            .font(.system(size: 22, weight: .black))
-                            .foregroundStyle(theme.textPrimary)
-                        Text("What you own, where it is, and how quickly you can use it")
-                            .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
-                    }
-                    Spacer()
-                    HStack(spacing: 10) {
-                        Button(action: { isPresentingAddRealEstate = true }) {
-                            Label("Add Real Estate", systemImage: "house.fill")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(theme.textPrimary)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .insetPanel()
-                        }
-                        .buttonStyle(.plain)
-
-                        Button(action: { isPresentingAddAccount = true }) {
-                            Label("Add Account", systemImage: "plus.circle.fill")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .background(Color.accentColor)
-                                .cornerRadius(8)
-                        }
-                        .buttonStyle(.plain)
-                    }
+        Group {
+            if store.accounts.isEmpty {
+                ContentUnavailableView {
+                    Label("No accounts yet", systemImage: "wallet.pass")
+                } description: {
+                    Text("Add your bank, investment and retirement accounts, or a property, to see your net worth here.")
+                } actions: {
+                    Button("Add Account") { isPresentingAddAccount = true }
+                        .buttonStyle(.borderedProminent)
+                    Button("Add Property") { isPresentingAddRealEstate = true }
                 }
-
-                if store.accounts.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "tray")
-                            .font(.system(size: 36))
-                            .foregroundStyle(theme.textSecondary)
-                        Text("No accounts or assets added yet")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(theme.textPrimary)
-                        Text("Import statements via Onboarding or add an account or real estate property manually.")
-                            .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
-                        HStack(spacing: 10) {
-                            Button(action: { isPresentingAddAccount = true }) {
-                                Text("Add First Account")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .insetPanel()
-                            }
-                            .buttonStyle(.plain)
-
-                            Button(action: { isPresentingAddRealEstate = true }) {
-                                Label("Add Real Estate", systemImage: "house.fill")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .insetPanel()
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.top, 4)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: FirredSpacing.xl) {
+                        PortfolioSummaryCard(summaries: summaries)
+                        groupList
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(40)
-                    .tactile3DCard()
-                } else {
-                    PortfolioSummaryCard()
-
-                    VStack(spacing: 12) {
-                        ForEach(store.accounts) { account in
-                            AccountRowView(
-                                account: account,
-                                formattedBalance: store.formatMoney(account.totalBalanceNative, in: account.nativeCurrency),
-                                onEdit: {
-                                    if account.realEstateDetails != nil || account.primaryCategory == .realEstate {
-                                        editingRealEstateAccount = account
-                                    } else {
-                                        editingAccount = account
-                                    }
-                                },
-                                onDelete: {
-                                    accountToDelete = account
-                                }
-                            )
-                        }
-                    }
+                    .firredPage()
                 }
             }
-            .padding(28)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Account…") { isPresentingAddAccount = true }
+                    Button("Property…") { isPresentingAddRealEstate = true }
+                } label: {
+                    Label("Add", systemImage: "plus")
+                } primaryAction: {
+                    isPresentingAddAccount = true
+                }
+                .help("Add an account, or choose Property from the menu")
+            }
         }
         .sheet(isPresented: $isPresentingAddAccount) {
             AccountEditorSheet(account: nil)
@@ -143,6 +86,112 @@ public struct AccountsView: View {
             Text("This will remove \"\(account.name)\" from your portfolio.")
         }
     }
+
+    private var groupList: some View {
+        let allCollapsed = summaries.allSatisfy { collapsedGroups.contains($0.group) }
+        let total = store.totalNetWorthInBaseCurrency
+
+        return VStack(alignment: .leading, spacing: FirredSpacing.m) {
+            SectionHeader("By category") {
+                Button(allCollapsed ? "Expand All" : "Collapse All") {
+                    withAnimation(.snappy) {
+                        collapsedGroups = allCollapsed ? [] : Set(summaries.map(\.group))
+                    }
+                }
+                .buttonStyle(.link)
+            }
+
+            ForEach(summaries) { summary in
+                AssetGroupCard(
+                    summary: summary,
+                    share: total > 0 ? NSDecimalNumber(decimal: summary.totalBase / total).doubleValue : 0,
+                    isExpanded: Binding(
+                        get: { !collapsedGroups.contains(summary.group) },
+                        set: { expanded in
+                            withAnimation(.snappy) {
+                                if expanded { collapsedGroups.remove(summary.group) } else { collapsedGroups.insert(summary.group) }
+                            }
+                        }
+                    ),
+                    onEdit: edit,
+                    onDelete: { accountToDelete = $0 }
+                )
+            }
+        }
+    }
+
+    private func edit(_ account: Account) {
+        if account.realEstateDetails != nil || account.primaryCategory == .realEstate {
+            editingRealEstateAccount = account
+        } else {
+            editingAccount = account
+        }
+    }
+}
+
+/// One collapsible category: icon, name, count, share of net worth, subtotal, then its accounts.
+private struct AssetGroupCard: View {
+    @Environment(AppStore.self) private var store
+    let summary: AssetGroupSummary
+    let share: Double
+    @Binding var isExpanded: Bool
+    let onEdit: (Account) -> Void
+    let onDelete: (Account) -> Void
+
+    private var countText: String {
+        let n = summary.accounts.count
+        if summary.group == .realEstate { return n == 1 ? "1 property · not counted for spending" : "\(n) properties · not counted for spending" }
+        return n == 1 ? "1 account" : "\(n) accounts"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: FirredSpacing.m) {
+                    AssetGroupIcon(summary.group, size: 36)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(summary.group.displayName).font(.headline)
+                        Text(countText).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: FirredSpacing.m)
+                    Text(share.formatted(.percent.precision(.fractionLength(1))))
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 48, alignment: .trailing)
+                    Text(store.formatMoney(summary.totalBase))
+                        .font(.headline)
+                        .monospacedDigit()
+                        .frame(minWidth: 110, alignment: .trailing)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .padding(.horizontal, FirredSpacing.l)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(summary.group.displayName), \(countText), \(store.formatMoney(summary.totalBase))")
+            .accessibilityHint(isExpanded ? "Collapse" : "Expand")
+
+            if isExpanded {
+                ForEach(summary.accounts) { account in
+                    Divider().padding(.leading, 64)
+                    AccountRowView(
+                        account: account,
+                        formattedBalance: store.formatMoney(account.totalBalanceNative, in: account.nativeCurrency),
+                        onEdit: { onEdit(account) },
+                        onDelete: { onDelete(account) }
+                    )
+                }
+            }
+        }
+        .firredCard(padding: 0)
+    }
 }
 
 public struct AccountRowView: View {
@@ -150,8 +199,6 @@ public struct AccountRowView: View {
     public let formattedBalance: String
     public let onEdit: () -> Void
     public let onDelete: () -> Void
-
-    @Environment(\.colorScheme) var colorScheme
 
     public init(
         account: Account,
@@ -166,96 +213,67 @@ public struct AccountRowView: View {
     }
 
     private var subtitleText: String {
-        let jurisdiction = "\(account.jurisdiction.displayName) (\(account.jurisdiction.rawValue))"
         if let details = account.realEstateDetails {
             var parts = [details.propertyType.rawValue]
             let loc = details.location.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !loc.isEmpty {
-                parts.append(loc)
-            }
-            parts.append(jurisdiction)
+            if !loc.isEmpty { parts.append(loc) }
             if details.mortgageBalanceNative > 0 {
-                parts.append(String(format: "LTV %.0f%%", details.loanToValuePercent))
+                parts.append(String(format: "%.0f%% loan", details.loanToValuePercent))
             }
             if let yield = details.grossRentalYieldPercent {
-                parts.append(String(format: "%.1f%% yield", yield))
+                parts.append(String(format: "%.1f%% rental yield", yield))
             }
-            return parts.joined(separator: " • ")
+            return parts.joined(separator: " · ")
         }
-        let type = account.primaryCategory.displayName
-        if account.institution.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "\(jurisdiction) • \(type)"
-        }
-        return "\(account.institution) • \(jurisdiction) • \(type)"
+        var parts: [String] = []
+        let institution = account.institution.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !institution.isEmpty { parts.append(institution) }
+        parts.append(account.nativeCurrency.rawValue)
+        if account.jurisdiction != .global { parts.append(account.jurisdiction.displayName) }
+        return parts.joined(separator: " · ")
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-
-        HStack(spacing: 12) {
-            if let details = account.realEstateDetails {
-                Image(systemName: details.propertyType.icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: "8b5cf6"))
-                    .frame(width: 28, height: 28)
-                    .insetPanel()
-            } else if account.primaryCategory == .realEstate {
-                Image(systemName: "house.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: "8b5cf6"))
-                    .frame(width: 28, height: 28)
-                    .insetPanel()
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: FirredSpacing.m) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(account.name)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(theme.textPrimary)
+                    .font(.body.weight(.medium))
                 Text(subtitleText)
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.textSecondary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onEdit)
+            .padding(.leading, 64 - FirredSpacing.l)
 
-            Spacer()
+            Spacer(minLength: FirredSpacing.m)
 
-            Text("Tier \(account.liquidityTier.rawValue) (\(account.liquidityTier.label))")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .insetPanel()
+            AvailabilityChip(account.liquidityTier)
 
             Text(formattedBalance)
-                .font(.system(size: 14, weight: .black, design: .monospaced))
-                .foregroundStyle(theme.textPrimary)
-                .frame(width: 140, alignment: .trailing)
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 110, alignment: .trailing)
 
-            HStack(spacing: 6) {
-                Button(action: onEdit) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(theme.textSecondary)
-                        .padding(6)
-                        .insetPanel()
-                }
-                .buttonStyle(.plain)
-                .help("Edit account")
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(ThemeTokens.roseAccent)
-                        .padding(6)
-                        .insetPanel()
-                }
-                .buttonStyle(.plain)
-                .help("Delete account")
+            Menu {
+                Button("Edit…", action: onEdit)
+                Divider()
+                Button("Delete…", role: .destructive, action: onDelete)
+            } label: {
+                Image(systemName: "ellipsis.circle")
             }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Actions for \(account.name)")
         }
-        .padding(16)
-        .tactile3DCard()
+        .padding(.horizontal, FirredSpacing.l)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2, perform: onEdit)
+        .contextMenu {
+            Button("Edit…", action: onEdit)
+            Button("Delete…", role: .destructive, action: onDelete)
+        }
     }
 }
 
@@ -304,7 +322,7 @@ private struct AccountEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(existingAccount == nil ? "Add Account" : "Edit Account")
-                .font(.system(size: 18, weight: .black))
+                .font(.title3.weight(.bold))
 
             Form {
                 TextField("Account Name (e.g. Zerodha Holdings, INDmoney US)", text: $name)
@@ -483,9 +501,9 @@ private struct RealEstateEditorSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: propertyType.icon)
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Color(hex: "8b5cf6"))
+                    .foregroundStyle(AssetGroup.realEstate.tint)
                 Text(existingAccount == nil ? "Add Real Estate Asset" : "Edit Real Estate Asset")
-                    .font(.system(size: 18, weight: .black))
+                    .font(.title3.weight(.bold))
             }
 
             Form {
@@ -593,113 +611,92 @@ private struct RealEstateEditorSheet: View {
     }
 }
 
-/// Net worth with two splits: how quickly the money can be used, and home vs. offshore.
+/// Net worth, how quickly it can be used, and the share of each category.
 private struct PortfolioSummaryCard: View {
     @Environment(AppStore.self) private var store
-    @Environment(\.colorScheme) var colorScheme
+    let summaries: [AssetGroupSummary]
 
     var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
+        let usable = store.balanceInBaseCurrency(forTier: .instant) + store.balanceInBaseCurrency(forTier: .standardT3)
+        let slow = store.balanceInBaseCurrency(forTier: .penaltyOrConditional) + store.balanceInBaseCurrency(forTier: .locked)
+        let total = summaries.reduce(Decimal.zero) { $0 + $1.totalBase }
         let home = store.profile.homeCountry
-        let cash = store.balanceInBaseCurrency(forTier: .instant)
-        let investments = store.balanceInBaseCurrency(forTier: .standardT3)
-        let locked = store.balanceInBaseCurrency(forTier: .penaltyOrConditional)
-            + store.balanceInBaseCurrency(forTier: .locked)
 
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Net worth")
-                    .font(.headline)
-                    .foregroundStyle(theme.textPrimary)
-                Spacer()
-                Text(store.formatMoney(store.totalNetWorthInBaseCurrency))
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(theme.textPrimary)
+        VStack(alignment: .leading, spacing: FirredSpacing.l) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: FirredSpacing.l, alignment: .topLeading)],
+                      alignment: .leading, spacing: FirredSpacing.l) {
+                figure("Net worth", store.formatMoney(store.totalNetWorthInBaseCurrency),
+                       "\(store.formatCompactMoney(store.domesticAssetsBase)) in \(home.displayName) · \(store.formatCompactMoney(store.offshoreAssetsBase)) abroad")
+                figure("Usable within a few days", store.formatMoney(usable), "Cash, funds and stocks",
+                       help: "Money you could have in your bank account within about three working days.")
+                figure("Locked or slow to sell", store.formatMoney(slow), "Retirement, fixed deposits, property and similar")
             }
 
-            SplitBar(
-                title: "How quickly you can use it",
-                segments: [
-                    .init(label: "Cash", detail: "Available today", amount: cash, color: ThemeTokens.emeraldAccent),
-                    .init(label: "Investments", detail: "Sell in 1 to 3 days", amount: investments, color: ThemeTokens.indigoAccent),
-                    .init(label: "Locked", detail: "Penalty, maturity or age limit", amount: locked, color: Color.secondary)
-                ]
-            )
-
-            SplitBar(
-                title: "Where it is",
-                segments: [
-                    .init(label: "\(home.flagEmoji) \(home.displayName)", detail: nil, amount: store.domesticAssetsBase, color: ThemeTokens.amberAccent),
-                    .init(label: "Offshore", detail: nil, amount: store.offshoreAssetsBase, color: ThemeTokens.cyanAccent)
-                ]
-            )
+            if total > 0 {
+                AllocationBar(summaries: summaries, total: total)
+            }
         }
-        .padding(20)
-        .tactile3DCard()
+        .firredCard(padding: 20)
+    }
+
+    private func figure(_ title: String, _ value: String, _ caption: String, help: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                if let help { InfoButton(help) }
+            }
+            Text(value).font(.title2.weight(.bold)).monospacedDigit()
+            Text(caption).font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }
 
-private struct SplitBar: View {
-    struct Segment: Identifiable {
-        let label: String
-        let detail: String?
-        let amount: Decimal
-        let color: Color
-        var id: String { label }
-    }
-
-    @Environment(AppStore.self) private var store
-    let title: String
-    let segments: [Segment]
-
-    private var total: Decimal { segments.reduce(Decimal.zero) { $0 + $1.amount } }
+/// Stacked bar of category shares with a legend.
+private struct AllocationBar: View {
+    let summaries: [AssetGroupSummary]
+    let total: Decimal
 
     private func fraction(_ amount: Decimal) -> Double {
-        guard total > 0 else { return 0 }
-        return NSDecimalNumber(decimal: amount / total).doubleValue
+        total > 0 ? NSDecimalNumber(decimal: amount / total).doubleValue : 0
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
+        VStack(alignment: .leading, spacing: FirredSpacing.s) {
             GeometryReader { geo in
+                let gaps = CGFloat(max(summaries.count - 1, 0)) * 2
                 HStack(spacing: 2) {
-                    ForEach(segments) { seg in
+                    ForEach(summaries) { summary in
                         Rectangle()
-                            .fill(seg.color)
-                            .frame(width: max(0, (geo.size.width - CGFloat(segments.count - 1) * 2) * CGFloat(fraction(seg.amount))))
+                            .fill(summary.group.tint)
+                            .frame(width: max(0, (geo.size.width - gaps) * CGFloat(fraction(summary.totalBase))))
                     }
                 }
                 .clipShape(Capsule())
             }
-            .frame(height: 8)
+            .frame(height: 10)
             .accessibilityHidden(true)
 
-            HStack(alignment: .top, spacing: 20) {
-                ForEach(segments) { seg in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label {
-                            Text(seg.label)
-                        } icon: {
-                            Circle().fill(seg.color).frame(width: 8, height: 8)
-                        }
-                        .font(.callout.weight(.semibold))
-                        Text("\(store.formatCompactMoney(seg.amount)) · \(Int((fraction(seg.amount) * 100).rounded()))%")
-                            .font(.callout)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                        if let detail = seg.detail {
-                            Text(detail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+            FlowLegend(items: summaries.map { ($0.group, fraction($0.totalBase)) })
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct FlowLegend: View {
+    let items: [(AssetGroup, Double)]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: FirredSpacing.m, alignment: .leading)],
+                  alignment: .leading, spacing: 6) {
+            ForEach(items, id: \.0) { group, share in
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 2).fill(group.tint).frame(width: 10, height: 10)
+                    Text(group.displayName).foregroundStyle(.secondary)
+                    Text(share.formatted(.percent.precision(.fractionLength(1))))
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
                 }
+                .font(.footnote)
             }
         }
     }

@@ -77,3 +77,33 @@ public extension LiquidityTier {
         }
     }
 }
+
+/// One Accounts-screen category: its accounts (largest first) and their total in the base currency.
+public struct AssetGroupSummary: Sendable, Identifiable, Equatable {
+    public let group: AssetGroup
+    public let accounts: [Account]
+    public let totalBase: Decimal
+
+    public var id: AssetGroup { group }
+
+    public init(group: AssetGroup, accounts: [Account], totalBase: Decimal) {
+        self.group = group
+        self.accounts = accounts
+        self.totalBase = totalBase
+    }
+
+    /// Groups accounts by `AssetGroup`, most liquid group first, skipping empty groups.
+    /// - Parameter valueInBase: an account's value converted to the base currency.
+    public static func summarize(_ accounts: [Account], valueInBase: (Account) -> Decimal) -> [AssetGroupSummary] {
+        let byGroup = Dictionary(grouping: accounts, by: \.assetGroup)
+        return AssetGroup.allCases.sorted().compactMap { group in
+            guard let members = byGroup[group], !members.isEmpty else { return nil }
+            let valued = members.map { ($0, valueInBase($0)) }
+            let sorted = valued.sorted { lhs, rhs in
+                lhs.1 != rhs.1 ? lhs.1 > rhs.1 : lhs.0.name.localizedCaseInsensitiveCompare(rhs.0.name) == .orderedAscending
+            }
+            let total = valued.reduce(Decimal.zero) { $0 + $1.1 }
+            return AssetGroupSummary(group: group, accounts: sorted.map(\.0), totalBase: total)
+        }
+    }
+}
