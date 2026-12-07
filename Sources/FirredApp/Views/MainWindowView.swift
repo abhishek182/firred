@@ -104,7 +104,6 @@ public struct MainWindowView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(colorScheme == .dark ? Color(hex: "14161f") : Color(hex: "f1f5f9"))
-                .overlay(Rectangle().frame(height: 1).foregroundStyle(theme.cardBorder), alignment: .bottom)
 
                 // CONTENT ROUTER
                 ZStack {
