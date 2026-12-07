@@ -153,6 +153,7 @@ struct FirredCLIMain {
                 print("institution: \(r.institution)")
                 print("opening: \(r.openingBalanceNative.map { "\($0)" } ?? "nil")  closing: \(r.closingBalanceNative.map { "\($0)" } ?? "nil")")
                 print("rows: \(r.transactions.count)  debits: \(debits)  credits: \(credits)")
+                print("summary totals: out \(r.statementDebitTotalNative.map { "\($0)" } ?? "n/a")  in \(r.statementCreditTotalNative.map { "\($0)" } ?? "n/a")  → outflow \(r.totalOutflowNative.map { "\($0)" } ?? "n/a")")
                 print("reconciliation gap: \(r.reconciliationGap.map { "\($0)" } ?? "n/a")")
             } catch {
                 print("error: \(error)")

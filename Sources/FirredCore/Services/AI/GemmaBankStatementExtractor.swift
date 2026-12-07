@@ -43,6 +43,9 @@ public struct BankStatementExtractionResult: Sendable, Equatable {
     public var statementMonth: Date
     public var transactions: [ExtractedBankTransaction]
     public var usedOnDeviceAI: Bool
+    /// Totals printed in the statement's own summary, kept only when they tie out with the balances.
+    public var statementDebitTotalNative: Decimal?
+    public var statementCreditTotalNative: Decimal?
 
     public init(
         institution: String = "Savings Bank",
@@ -50,7 +53,9 @@ public struct BankStatementExtractionResult: Sendable, Equatable {
         closingBalanceNative: Decimal? = nil,
         statementMonth: Date = Date(),
         transactions: [ExtractedBankTransaction] = [],
-        usedOnDeviceAI: Bool = false
+        usedOnDeviceAI: Bool = false,
+        statementDebitTotalNative: Decimal? = nil,
+        statementCreditTotalNative: Decimal? = nil
     ) {
         self.institution = institution
         self.openingBalanceNative = openingBalanceNative
@@ -58,6 +63,8 @@ public struct BankStatementExtractionResult: Sendable, Equatable {
         self.statementMonth = statementMonth
         self.transactions = transactions
         self.usedOnDeviceAI = usedOnDeviceAI
+        self.statementDebitTotalNative = statementDebitTotalNative
+        self.statementCreditTotalNative = statementCreditTotalNative
     }
 }
 
@@ -69,6 +76,19 @@ extension BankStatementExtractionResult {
             tx.direction == .credit ? sum + tx.amountNative : sum - tx.amountNative
         }
         return opening + net - closing
+    }
+
+    /// Money that left the account: summary debit total if printed, else row debits when rows reconcile,
+    /// else opening + summary credits - closing. Nil when none of these is known.
+    public var totalOutflowNative: Decimal? {
+        if let statementDebitTotalNative { return statementDebitTotalNative }
+        if reconciles() {
+            return transactions.filter { $0.direction == .debit }.reduce(Decimal(0)) { $0 + $1.amountNative }
+        }
+        if let opening = openingBalanceNative, let closing = closingBalanceNative, let credits = statementCreditTotalNative {
+            return opening + credits - closing
+        }
+        return nil
     }
 
     /// True when the rows tie out to the stated balances within `tolerance`.
@@ -112,6 +132,9 @@ extension BankStatementExtractionResult {
         var aiCandidate = groundedAI
         aiCandidate.openingBalanceNative = heuristic.openingBalanceNative ?? groundedAI.openingBalanceNative
         aiCandidate.closingBalanceNative = heuristic.closingBalanceNative ?? groundedAI.closingBalanceNative
+
+        aiCandidate.statementDebitTotalNative = heuristic.statementDebitTotalNative
+        aiCandidate.statementCreditTotalNative = heuristic.statementCreditTotalNative
 
         var heuristicCandidate = heuristic
         heuristicCandidate.openingBalanceNative = aiCandidate.openingBalanceNative

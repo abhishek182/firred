@@ -51,6 +51,17 @@ public struct BankStatementImportSheet: View {
             .reduce(Decimal.zero) { $0 + $1.amountNative }
     }
 
+    /// The extraction as currently edited: user balances and rows, plus the statement's own summary totals.
+    private var editedResult: BankStatementExtractionResult {
+        BankStatementExtractionResult(
+            openingBalanceNative: Decimal(string: openingBalanceText.replacingOccurrences(of: ",", with: "")),
+            closingBalanceNative: Decimal(string: closingBalanceText.replacingOccurrences(of: ",", with: "")),
+            transactions: editableTransactions,
+            statementDebitTotalNative: extractionResult?.statementDebitTotalNative,
+            statementCreditTotalNative: extractionResult?.statementCreditTotalNative
+        )
+    }
+
     private var totalInflowsNative: Decimal {
         editableTransactions
             .filter { $0.direction == .credit }
@@ -182,9 +193,24 @@ public struct BankStatementImportSheet: View {
                     summaryPill(title: "True Spend", value: store.formatMoney(totalTrueSpendNative, in: currency), color: .red)
                     summaryPill(title: "Excluded Transfers", value: store.formatMoney(totalExcludedNative, in: currency), color: theme.textSecondary)
                     summaryPill(title: "Inflows", value: store.formatMoney(totalInflowsNative, in: currency), color: ThemeTokens.emeraldAccent)
+                    summaryPill(
+                        title: "Total Outflow",
+                        value: editedResult.totalOutflowNative.map { store.formatMoney($0, in: currency) } ?? "—",
+                        color: theme.textPrimary
+                    )
+                    .help("All money that left the account this period, from the statement summary or from rows that tie out to the balances")
                 }
                 .padding(12)
                 .insetPanel()
+
+                if let gap = editedResult.reconciliationGap, !editedResult.reconciles() {
+                    Label(
+                        "Rows don't add up to the balances (off by \(store.formatMoney(abs(gap), in: currency))). Some rows were missed, so True Spend is incomplete. Total Outflow is still reliable when the statement prints its own totals.",
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                }
 
                 // Editable Transaction List
                 ScrollView {

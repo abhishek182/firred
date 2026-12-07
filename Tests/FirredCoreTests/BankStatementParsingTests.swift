@@ -398,4 +398,59 @@ final class BankStatementParsingTests: XCTestCase {
         XCTAssertEqual(r.transactions.count, 3)
         XCTAssertTrue(r.reconciles())
     }
+
+    func testZeroDepositColumnAndInlineSummaryTotals() {
+        let text = """
+        Date Value Date Description Withdrawals Deposits Running Balance
+        01/11/2026 01/11/2026 B/F ... 2,00,000.00
+        05/11/2026 05/11/2026
+        UPI/123/To:tiffin/Paid via UPI
+        100.00 0.00 1,99,900.00
+        09/11/2026 09/11/2026
+        NEFT/IN/salary
+        0.00 50,000.00 2,49,900.00
+        Opening Balance : 2,00,000.00 Total Withdrawals : 100.00 Total Deposits: 50,000.00 Closing Balance : 2,49,900.00
+        """
+        let r = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertEqual(r.transactions.map(\.amountNative), [100, 50000])
+        XCTAssertEqual(r.transactions.map(\.direction), [.debit, .credit])
+        XCTAssertEqual(r.statementDebitTotalNative, Decimal(100))
+        XCTAssertEqual(r.statementCreditTotalNative, Decimal(50000))
+        XCTAssertEqual(r.totalOutflowNative, Decimal(100))
+        XCTAssertTrue(r.reconciles())
+    }
+
+    func testStackedSummaryTotalsGiveOutflowWhenRowsAreUnreadable() {
+        let text = """
+        Opening Balance Limit
+        : 4,00,000.00 : 0.00
+        01/11/2026 03/11/2026 04/11/2026 UPI-A UPI-B
+        13,000.00 50,000.00 3,37,000.00
+        SUMMARY
+        Opening Balance
+        4,00,000.00
+        Debit Amount
+        1,50,000.00
+        Debit Count
+        25
+        Credit Amount
+        2,00,000.00
+        Closing Balance
+        4,50,000.00
+        """
+        let r = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertEqual(r.openingBalanceNative, Decimal(400000))
+        XCTAssertEqual(r.closingBalanceNative, Decimal(450000))
+        XCTAssertFalse(r.reconciles())
+        XCTAssertEqual(r.totalOutflowNative, Decimal(150000))
+    }
+
+    func testSummaryTotalsIgnoredWhenTheyDoNotTieOut() {
+        let text = """
+        Opening Balance : 1,000.00 Total Withdrawals : 999.00 Total Deposits: 1.00 Closing Balance : 500.00
+        """
+        let r = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertNil(r.statementDebitTotalNative)
+        XCTAssertNil(r.totalOutflowNative)
+    }
 }

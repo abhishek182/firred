@@ -57,8 +57,8 @@ public struct BankStatementHeuristicParser: Sendable {
             let txAmount: Decimal
             let currentBalance: Decimal?
             if amounts.count >= 2 {
-                // Standard bank row: [..., txAmount, runningBalance]
-                txAmount = amounts[amounts.count - 2]
+                // Standard bank row: [..., withdrawal?, deposit?, runningBalance]; the empty column may print as 0.00
+                txAmount = amounts.dropLast().last(where: { $0 > 0 }) ?? 0
                 currentBalance = amounts.last
             } else {
                 txAmount = amounts[0]
@@ -127,13 +127,21 @@ public struct BankStatementHeuristicParser: Sendable {
             }
         }
 
+        let totals = extractSummaryTotals(from: lines)
+        let totalsTieOut: Bool = {
+            guard let o = openingBalance, let c = closingBalance, let d = totals.debit, let cr = totals.credit else { return false }
+            return abs(o + cr - d - c) <= 1
+        }()
+
         return BankStatementExtractionResult(
             institution: institution,
             openingBalanceNative: openingBalance,
             closingBalanceNative: closingBalance,
             statementMonth: transactions.first?.date ?? Date(),
             transactions: transactions,
-            usedOnDeviceAI: false
+            usedOnDeviceAI: false,
+            statementDebitTotalNative: totalsTieOut ? totals.debit : nil,
+            statementCreditTotalNative: totalsTieOut ? totals.credit : nil
         )
     }
 
@@ -280,7 +288,8 @@ public struct BankStatementHeuristicParser: Sendable {
             return true
         }
         // A standalone closing-balance line ends the table; never fold it into the last transaction.
-        if ["closing balance", "closing bal", "ending balance"].contains(where: lower.hasPrefix) {
+        if ["closing balance", "closing bal", "ending balance"].contains(where: lower.hasPrefix)
+            || lower.hasPrefix("your closing balance") {
             return true
         }
         // Per-page totals ("Total: deposits withdrawals balance") end the table on that page.
@@ -291,6 +300,35 @@ public struct BankStatementHeuristicParser: Sendable {
             return true
         }
         return false
+    }
+
+    /// Reads "Total Withdrawals : X Total Deposits: Y" (Yes) or "Debit Amount\nX ... Credit Amount\nY" (HDFC).
+    private func extractSummaryTotals(from lines: [String]) -> (debit: Decimal?, credit: Decimal?) {
+        let debitLabels = ["total withdrawals", "total debits", "debit amount", "total debit amount"]
+        let creditLabels = ["total deposits", "total credits", "credit amount", "total credit amount"]
+        var debit: Decimal?
+        var credit: Decimal?
+        for (idx, line) in lines.enumerated() {
+            let lower = line.lowercased()
+            if debit == nil, let range = firstMatchedRange(in: lower, labels: debitLabels) {
+                debit = amountAfterLabel(range, in: line, nextLine: lines[safe: idx + 1])
+            }
+            if credit == nil, let range = firstMatchedRange(in: lower, labels: creditLabels) {
+                credit = amountAfterLabel(range, in: line, nextLine: lines[safe: idx + 1])
+            }
+        }
+        return (debit, credit)
+    }
+
+    private func amountAfterLabel(_ range: Range<String.Index>, in line: String, nextLine: String?) -> Decimal? {
+        // `range` indexes the lowercased line.
+        let afterLabel = String(line.lowercased()[range.upperBound...])
+        if let amt = extractDecimalTokens(from: afterLabel).first { return amt }
+        if let nextLine, matchLeadingDate(in: nextLine) == nil,
+           extractDecimalTokens(from: nextLine).count == 1 {
+            return extractDecimalTokens(from: nextLine).first
+        }
+        return nil
     }
 
     private func isBroughtForwardRow(_ lower: String) -> Bool {
@@ -504,5 +542,11 @@ public struct BankStatementHeuristicParser: Sendable {
             return parts[1]
         }
         return parts.first ?? String(withoutAmounts.prefix(36))
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }
