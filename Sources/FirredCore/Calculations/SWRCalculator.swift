@@ -26,4 +26,71 @@ public struct SWRCalculator: Sendable {
         let fraction = Decimal(targetSWRPercent) / 100
         return totalLiquidNetWorth * fraction
     }
+
+    /// Sums withdrawals in the trailing 12 months ending at `asOf`, converted to `baseCurrency`.
+    public func calculateTrailing12MonthSpend(
+        withdrawals: [WithdrawalRecord],
+        asOf: Date = Date(),
+        converter: CurrencyConverter = CurrencyConverter(),
+        baseCurrency: CurrencyCode
+    ) -> Decimal {
+        let calendar = Calendar.current
+        guard let oneYearAgo = calendar.date(byAdding: .year, value: -1, to: asOf) else {
+            return .zero
+        }
+        return withdrawals
+            .filter { $0.date >= oneYearAgo && $0.date <= asOf }
+            .reduce(Decimal.zero) { sum, record in
+                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+            }
+    }
+
+    /// Sums withdrawals within the calendar year of `asOf`, converted to `baseCurrency`.
+    public func calculateYearToDateSpend(
+        withdrawals: [WithdrawalRecord],
+        asOf: Date = Date(),
+        converter: CurrencyConverter = CurrencyConverter(),
+        baseCurrency: CurrencyCode
+    ) -> Decimal {
+        let calendar = Calendar.current
+        let targetYear = calendar.component(.year, from: asOf)
+        return withdrawals
+            .filter { calendar.component(.year, from: $0.date) == targetYear && $0.date <= asOf }
+            .reduce(Decimal.zero) { sum, record in
+                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+            }
+    }
+
+    /// Computes annualized actual spending from withdrawal history, annualizing partial-year data
+    /// when fewer than 12 months are recorded, and falling back to `fallbackAnnualBaseline` when empty.
+    public func calculateAnnualizedActualSpend(
+        withdrawals: [WithdrawalRecord],
+        asOf: Date = Date(),
+        fallbackAnnualBaseline: Decimal,
+        converter: CurrencyConverter = CurrencyConverter(),
+        baseCurrency: CurrencyCode
+    ) -> Decimal {
+        let calendar = Calendar.current
+        guard let oneYearAgo = calendar.date(byAdding: .year, value: -1, to: asOf) else {
+            return fallbackAnnualBaseline
+        }
+        let recent = withdrawals.filter { $0.date >= oneYearAgo && $0.date <= asOf }
+        guard !recent.isEmpty else {
+            return fallbackAnnualBaseline
+        }
+
+        let ttmTotal = recent.reduce(Decimal.zero) { sum, record in
+            sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+        }
+
+        let distinctMonths = Set(recent.map {
+            calendar.dateComponents([.year, .month], from: $0.date)
+        }).count
+
+        if distinctMonths >= 12 || distinctMonths == 0 {
+            return ttmTotal
+        }
+        // Annualize observed months: (ttmTotal / distinctMonths) * 12
+        return (ttmTotal / Decimal(distinctMonths)) * Decimal(12)
+    }
 }

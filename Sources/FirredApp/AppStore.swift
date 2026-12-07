@@ -10,6 +10,8 @@ public final class AppStore {
     public var profile: UserProfile
     public var accounts: [Account]
     public var withdrawals: [WithdrawalRecord]
+    public var bankTransactions: [BankTransaction]
+    public var statementImports: [StatementImportRecord]
     public var converter: CurrencyConverter
 
     public var selectedTab: String = "cockpit"
@@ -53,11 +55,21 @@ public final class AppStore {
         storageDirectory.appendingPathComponent("withdrawals.json")
     }
 
+    private static var bankTransactionsURL: URL {
+        storageDirectory.appendingPathComponent("bank_transactions.json")
+    }
+
+    private static var statementImportsURL: URL {
+        storageDirectory.appendingPathComponent("statement_imports.json")
+    }
+
     // MARK: - Initialization
     public init(
         profile: UserProfile? = nil,
         accounts: [Account]? = nil,
         withdrawals: [WithdrawalRecord]? = nil,
+        bankTransactions: [BankTransaction]? = nil,
+        statementImports: [StatementImportRecord]? = nil,
         converter: CurrencyConverter = CurrencyConverter()
     ) {
         // 1. If explicit profile/accounts provided (previews, test suites), use them directly
@@ -65,6 +77,8 @@ public final class AppStore {
             self.profile = explicitProfile
             self.accounts = explicitAccounts
             self.withdrawals = withdrawals ?? []
+            self.bankTransactions = bankTransactions ?? []
+            self.statementImports = statementImports ?? []
             self.converter = converter
             self.baseCurrency = explicitProfile.baseCurrency
             return
@@ -75,6 +89,8 @@ public final class AppStore {
         var loadedProfile: UserProfile?
         var loadedAccounts: [Account]?
         var loadedWithdrawals: [WithdrawalRecord]?
+        var loadedBankTransactions: [BankTransaction]?
+        var loadedStatementImports: [StatementImportRecord]?
 
         if let data = try? Data(contentsOf: Self.profileURL),
            let decoded = try? decoder.decode(UserProfile.self, from: data) {
@@ -91,10 +107,22 @@ public final class AppStore {
             loadedWithdrawals = decoded
         }
 
+        if let data = try? Data(contentsOf: Self.bankTransactionsURL),
+           let decoded = try? decoder.decode([BankTransaction].self, from: data) {
+            loadedBankTransactions = decoded
+        }
+
+        if let data = try? Data(contentsOf: Self.statementImportsURL),
+           let decoded = try? decoder.decode([StatementImportRecord].self, from: data) {
+            loadedStatementImports = decoded
+        }
+
         if let prof = loadedProfile, prof.hasCompletedOnboarding {
             self.profile = prof
             self.accounts = loadedAccounts ?? []
             self.withdrawals = loadedWithdrawals ?? []
+            self.bankTransactions = loadedBankTransactions ?? []
+            self.statementImports = loadedStatementImports ?? []
             self.baseCurrency = prof.baseCurrency
         } else {
             // Fresh installation: strictly empty data, onboarding sheet presented
@@ -116,6 +144,8 @@ public final class AppStore {
             )
             self.accounts = []
             self.withdrawals = []
+            self.bankTransactions = []
+            self.statementImports = []
             self.baseCurrency = .inr
         }
 
@@ -257,12 +287,77 @@ public final class AppStore {
         monthlyBaselineSpendingBase * 12
     }
 
-    /// Current Annualized Withdrawal Rate (CWR) against liquid FIRE assets.
+    /// Annualized actual spending based on tracked withdrawals (falls back to baseline when empty).
+    public var annualizedActualSpendBase: Decimal {
+        swrCalculator.calculateAnnualizedActualSpend(
+            withdrawals: withdrawals,
+            fallbackAnnualBaseline: annualBaselineSpendingBase,
+            converter: converter,
+            baseCurrency: baseCurrency
+        )
+    }
+
+    /// Trailing 12-month actual spending in base currency.
+    public var trailing12MonthSpendBase: Decimal {
+        swrCalculator.calculateTrailing12MonthSpend(
+            withdrawals: withdrawals,
+            converter: converter,
+            baseCurrency: baseCurrency
+        )
+    }
+
+    /// Current Annualized Withdrawal Rate (CWR) against liquid FIRE assets using actual tracked spend.
     public var currentWithdrawalRate: Double {
+        swrCalculator.calculateCurrentWithdrawalRate(
+            annualizedSpending: annualizedActualSpendBase,
+            totalLiquidNetWorth: liquidNetWorthInBaseCurrency
+        )
+    }
+
+    /// Baseline planned withdrawal rate from profile monthly budget.
+    public var baselineWithdrawalRate: Double {
         swrCalculator.calculateCurrentWithdrawalRate(
             annualizedSpending: annualBaselineSpendingBase,
             totalLiquidNetWorth: liquidNetWorthInBaseCurrency
         )
+    }
+
+    /// Maximum safe monthly spending limit based on target SWR.
+    public var monthlySafeLimitBase: Decimal {
+        safeSpendingLimitBase / 12
+    }
+
+    /// Total actual spend in the current calendar month in base currency.
+    public var currentMonthSpendBase: Decimal {
+        let cal = Calendar.current
+        let now = Date()
+        let comps = cal.dateComponents([.year, .month], from: now)
+        return withdrawals
+            .filter { cal.dateComponents([.year, .month], from: $0.date) == comps }
+            .reduce(Decimal.zero) { sum, record in
+                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+            }
+    }
+
+    /// Savings/checking accounts tracked for monthly cashflow reconciliation.
+    public var savingsAccounts: [Account] {
+        accounts.filter { $0.primaryCategory == .cashSavings || $0.liquidityTier == .instant }
+    }
+
+    /// True when the monthly check-in day has arrived and at least one savings account lacks this month's statement.
+    public var isMonthlyCheckInDue: Bool {
+        guard !savingsAccounts.isEmpty else { return false }
+        let cal = Calendar.current
+        let now = Date()
+        let day = cal.component(.day, from: now)
+        guard day >= profile.monthlyCheckInDay else { return false }
+        let currentComps = cal.dateComponents([.year, .month], from: now)
+        let importedAccountIdsThisMonth = Set(
+            statementImports
+                .filter { cal.dateComponents([.year, .month], from: $0.statementMonth) == currentComps }
+                .map { $0.accountId }
+        )
+        return savingsAccounts.contains { !importedAccountIdsThisMonth.contains($0.id) }
     }
 
     /// Alias for current withdrawal rate percentage.
@@ -313,10 +408,11 @@ public final class AppStore {
 
     /// Total decumulation withdrawals executed year-to-date in base currency.
     public var ytdBurnBase: Decimal {
-        withdrawals.reduce(Decimal.zero) { sum, record in
-            let baseVal = converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
-            return sum + baseVal
-        }
+        swrCalculator.calculateYearToDateSpend(
+            withdrawals: withdrawals,
+            converter: converter,
+            baseCurrency: baseCurrency
+        )
     }
 
     /// Remaining spending cushion for the current calendar year before reaching safe cap.
@@ -484,6 +580,127 @@ public final class AppStore {
         persist()
     }
 
+    /// Commits a reviewed savings bank statement import:
+    /// 1. Updates the account's closing balance,
+    /// 2. Persists classified `BankTransaction`s & `StatementImportRecord`,
+    /// 3. Upserts consolidated `WithdrawalRecord`s per ExpenseType (excluding self-transfers & investments).
+    public func commitBankStatementImport(
+        accountId: UUID,
+        closingBalanceNative: Decimal?,
+        openingBalanceNative: Decimal?,
+        statementMonth: Date,
+        fileName: String,
+        extractedTransactions: [ExtractedBankTransaction]
+    ) {
+        guard let accountIndex = accounts.firstIndex(where: { $0.id == accountId }) else { return }
+        let account = accounts[accountIndex]
+        let cal = Calendar.current
+        let monthStart = cal.date(from: cal.dateComponents([.year, .month], from: statementMonth)) ?? statementMonth
+
+        // Remove any prior import for the same account + month so re-uploading is idempotent
+        let priorImportIds = Set(
+            statementImports
+                .filter { $0.accountId == accountId && cal.isDate($0.statementMonth, equalTo: monthStart, toGranularity: .month) }
+                .map { $0.id }
+        )
+        if !priorImportIds.isEmpty {
+            statementImports.removeAll { priorImportIds.contains($0.id) }
+            bankTransactions.removeAll { priorImportIds.contains($0.statementImportId) }
+            withdrawals.removeAll { $0.statementImportId.map { priorImportIds.contains($0) } ?? false }
+        }
+
+        if let closingBalanceNative {
+            accounts[accountIndex].manualBalanceNative = closingBalanceNative
+        }
+
+        let importId = UUID()
+        var totalSpendBase = Decimal.zero
+        var totalExcludedBase = Decimal.zero
+        var totalInflowsBase = Decimal.zero
+
+        let persistedTransactions: [BankTransaction] = extractedTransactions.map { tx in
+            let baseAmount = converter.convert(amount: tx.amountNative, from: account.nativeCurrency, to: baseCurrency)
+            if tx.direction == .credit {
+                totalInflowsBase += baseAmount
+            } else if tx.isExcludedFromSpend {
+                totalExcludedBase += baseAmount
+            } else {
+                totalSpendBase += baseAmount
+            }
+            return BankTransaction(
+                accountId: account.id,
+                accountName: account.name,
+                date: tx.date,
+                narration: tx.narration,
+                merchantOrCounterparty: tx.merchantOrCounterparty,
+                amountNative: tx.amountNative,
+                currency: account.nativeCurrency,
+                amountInBaseCurrency: baseAmount,
+                direction: tx.direction,
+                channel: tx.channel,
+                spendCategory: tx.spendCategory,
+                isExcludedFromSpend: tx.isExcludedFromSpend,
+                statementImportId: importId
+            )
+        }
+
+        let importRecord = StatementImportRecord(
+            id: importId,
+            accountId: account.id,
+            accountName: account.name,
+            statementMonth: monthStart,
+            fileName: fileName,
+            openingBalanceNative: openingBalanceNative,
+            closingBalanceNative: closingBalanceNative,
+            currency: account.nativeCurrency,
+            totalSpendBase: totalSpendBase,
+            totalExcludedTransfersBase: totalExcludedBase,
+            totalInflowsBase: totalInflowsBase,
+            transactionCount: persistedTransactions.count
+        )
+
+        statementImports.insert(importRecord, at: 0)
+        bankTransactions.insert(contentsOf: persistedTransactions, at: 0)
+        bankTransactions.sort { $0.date > $1.date }
+
+        // Group true spend debits by ExpenseType into consolidated WithdrawalRecords
+        let spendDebits = persistedTransactions.filter { $0.direction == .debit && !$0.isExcludedFromSpend }
+        let grouped = Dictionary(grouping: spendDebits) { $0.spendCategory.expenseType }
+        let monthFormatter = DateFormatter()
+        monthFormatter.dateFormat = "MMM yyyy"
+        let monthLabel = monthFormatter.string(from: monthStart)
+
+        for (expenseType, txs) in grouped {
+            let sumNative = txs.reduce(Decimal.zero) { $0 + $1.amountNative }
+            guard sumNative > 0 else { continue }
+            let sumBase = converter.convert(amount: sumNative, from: account.nativeCurrency, to: baseCurrency)
+            let topCategories = Dictionary(grouping: txs) { $0.spendCategory.displayName }
+                .sorted { $0.value.count > $1.value.count }
+                .prefix(2)
+                .map { $0.key }
+                .joined(separator: ", ")
+
+            let record = WithdrawalRecord(
+                date: monthStart,
+                amountNative: sumNative,
+                currency: account.nativeCurrency,
+                amountInBaseCurrency: sumBase,
+                sourceAccountId: account.id,
+                sourceAccountName: account.name,
+                sourceJurisdiction: account.jurisdiction,
+                expenseType: expenseType,
+                category: "\(monthLabel) • \(topCategories)",
+                notes: "Imported from \(fileName) (\(txs.count) txns)",
+                sourceKind: .bankStatementImport,
+                statementImportId: importId
+            )
+            withdrawals.insert(record, at: 0)
+        }
+        withdrawals.sort { $0.date > $1.date }
+        profile.lastMonthlyCheckInDate = Date()
+        persist()
+    }
+
     public func completeOnboarding(profile: UserProfile, importedAccounts: [Account]) {
         var completedProfile = profile
         completedProfile.hasCompletedOnboarding = true
@@ -553,12 +770,20 @@ public final class AppStore {
         if let withdrawalsData = try? encoder.encode(withdrawals) {
             try? withdrawalsData.write(to: Self.withdrawalsURL, options: .atomic)
         }
+        if let txData = try? encoder.encode(bankTransactions) {
+            try? txData.write(to: Self.bankTransactionsURL, options: .atomic)
+        }
+        if let importData = try? encoder.encode(statementImports) {
+            try? importData.write(to: Self.statementImportsURL, options: .atomic)
+        }
     }
 
     public func resetAllData() {
         try? FileManager.default.removeItem(at: Self.profileURL)
         try? FileManager.default.removeItem(at: Self.accountsURL)
         try? FileManager.default.removeItem(at: Self.withdrawalsURL)
+        try? FileManager.default.removeItem(at: Self.bankTransactionsURL)
+        try? FileManager.default.removeItem(at: Self.statementImportsURL)
         UserDefaults.standard.removeObject(forKey: "firred.hasCompletedOnboarding")
 
         self.profile = UserProfile(
@@ -579,6 +804,8 @@ public final class AppStore {
         )
         self.accounts = []
         self.withdrawals = []
+        self.bankTransactions = []
+        self.statementImports = []
         self.baseCurrency = .inr
     }
 

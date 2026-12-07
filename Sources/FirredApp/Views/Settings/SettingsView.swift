@@ -54,6 +54,112 @@ public struct SettingsView: View {
                 .padding(20)
                 .tactile3DCard()
 
+                // MONTHLY CHECK-IN REMINDER
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("MONTHLY CHECK-IN REMINDER")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(theme.textSecondary)
+
+                    Toggle(
+                        "Remind me monthly to upload savings bank statements",
+                        isOn: Binding(
+                            get: { store.profile.isMonthlyReminderEnabled },
+                            set: { newValue in
+                                var updated = store.profile
+                                updated.isMonthlyReminderEnabled = newValue
+                                store.updateProfile(updated)
+                                Task {
+                                    await ReminderService.shared.syncMonthlyReminder(
+                                        enabled: updated.isMonthlyReminderEnabled,
+                                        dayOfMonth: updated.monthlyCheckInDay
+                                    )
+                                }
+                            }
+                        )
+                    )
+
+                    if store.profile.isMonthlyReminderEnabled {
+                        Stepper(
+                            "Reminder Day of Month: \(store.profile.monthlyCheckInDay) (10:00 AM local)",
+                            value: Binding(
+                                get: { store.profile.monthlyCheckInDay },
+                                set: { newDay in
+                                    var updated = store.profile
+                                    updated.monthlyCheckInDay = newDay
+                                    store.updateProfile(updated)
+                                    Task {
+                                        await ReminderService.shared.syncMonthlyReminder(
+                                            enabled: updated.isMonthlyReminderEnabled,
+                                            dayOfMonth: updated.monthlyCheckInDay
+                                        )
+                                    }
+                                }
+                            ),
+                            in: 1...28
+                        )
+                        .font(.caption)
+                    }
+                }
+                .padding(20)
+                .tactile3DCard()
+
+                // MONTHLY CHECK-IN REMINDER
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("MONTHLY CASHFLOW CHECK-IN REMINDER")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(theme.textSecondary)
+
+                    Toggle("Remind me to upload savings bank statements every month", isOn: Binding(
+                        get: { store.profile.isMonthlyReminderEnabled },
+                        set: { newVal in
+                            var updated = store.profile
+                            updated.isMonthlyReminderEnabled = newVal
+                            store.updateProfile(updated)
+                            Task {
+                                await ReminderService.shared.syncMonthlyReminder(
+                                    enabled: updated.isMonthlyReminderEnabled,
+                                    dayOfMonth: updated.monthlyCheckInDay
+                                )
+                            }
+                        }
+                    ))
+                    .font(.system(size: 13, weight: .medium))
+
+                    if store.profile.isMonthlyReminderEnabled {
+                        HStack {
+                            Text("Day of month:")
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
+                            Picker("", selection: Binding(
+                                get: { store.profile.monthlyCheckInDay },
+                                set: { newDay in
+                                    var updated = store.profile
+                                    updated.monthlyCheckInDay = newDay
+                                    store.updateProfile(updated)
+                                    Task {
+                                        await ReminderService.shared.syncMonthlyReminder(
+                                            enabled: updated.isMonthlyReminderEnabled,
+                                            dayOfMonth: updated.monthlyCheckInDay
+                                        )
+                                    }
+                                }
+                            )) {
+                                ForEach(1...28, id: \.self) { day in
+                                    Text("Day \(day)").tag(day)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 110)
+
+                            Text("(at 10:00 AM local notification)")
+                                .font(.caption2)
+                                .foregroundStyle(theme.textSecondary)
+                        }
+                    }
+                }
+                .padding(20)
+                .tactile3DCard()
+
                 // LOCAL STORAGE LOCATION
                 VStack(alignment: .leading, spacing: 12) {
                     Text("LOCAL STORAGE LOCATION")

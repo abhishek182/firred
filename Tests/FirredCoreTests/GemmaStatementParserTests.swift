@@ -11,13 +11,15 @@ final class GemmaStatementParserTests: XCTestCase {
             activeCurrencies: [.inr, .usd]
         )
 
-        XCTAssertTrue(prompt.contains("<bos><start_of_turn>user"))
+        // Turn markers come from the tokenizer chat template, not the prompt text.
+        XCTAssertFalse(prompt.contains("<start_of_turn>"))
         XCTAssertTrue(prompt.contains("US_EQUITY"))
         XCTAssertTrue(prompt.contains("IN_MF_DIRECT"))
         XCTAssertTrue(prompt.contains("IN_SGB"))
         XCTAssertTrue(prompt.contains("COPY ALL NUMBERS"))
         XCTAssertTrue(prompt.contains("INR, USD"))
-        XCTAssertTrue(prompt.contains("<end_of_turn>"))
+        XCTAssertFalse(prompt.contains("<end_of_turn>"))
+        XCTAssertTrue(prompt.contains("Respond with exactly one JSON object"))
     }
 
     func testJSONParserCleanPayload() {
@@ -205,5 +207,22 @@ final class GemmaStatementParserTests: XCTestCase {
         let parser = GemmaStatementJSONParser()
         let accounts = parser.parse(response: "Sorry, I could not identify any financial table.")
         XCTAssertTrue(accounts.isEmpty)
+    }
+
+    func testExtractJSONStripsCommentsAndTrailingCommas() throws {
+        let response = """
+        Here you go:
+        ```json
+        {
+          "transactions": [
+            {"amount": 850.0},
+            // ... more transactions
+          ],
+        }
+        ```
+        """
+        let json = try XCTUnwrap(GemmaStatementJSONParser().extractJSONSubstring(from: response))
+        let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        XCTAssertEqual((object?["transactions"] as? [Any])?.count, 1)
     }
 }

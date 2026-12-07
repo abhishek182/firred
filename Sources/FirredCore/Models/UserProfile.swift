@@ -23,6 +23,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
     public var hasCompletedOnboarding: Bool
     public var isGemmaAIEnabled: Bool
     public var gemmaModelVariant: String
+    public var monthlyCheckInDay: Int
+    public var isMonthlyReminderEnabled: Bool
+    public var lastMonthlyCheckInDate: Date?
 
     public init(
         name: String = "Abhishek",
@@ -45,7 +48,10 @@ public struct UserProfile: Codable, Sendable, Equatable {
         cashCushionTargetMonths: Int = 36,
         homeCountryInflationPercent: Double = 6.0,
         isGemmaAIEnabled: Bool = true,
-        gemmaModelVariant: String = "gemma-2-2b-it-4bit"
+        gemmaModelVariant: String = "gemma-2-2b-it-4bit",
+        monthlyCheckInDay: Int = 1,
+        isMonthlyReminderEnabled: Bool = true,
+        lastMonthlyCheckInDate: Date? = nil
     ) {
         self.name = name
         self.currentAge = currentAge
@@ -68,6 +74,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.homeCountryInflationPercent = homeCountryInflationPercent
         self.isGemmaAIEnabled = isGemmaAIEnabled
         self.gemmaModelVariant = gemmaModelVariant
+        self.monthlyCheckInDay = monthlyCheckInDay
+        self.isMonthlyReminderEnabled = isMonthlyReminderEnabled
+        self.lastMonthlyCheckInDate = lastMonthlyCheckInDate
     }
 
     public init(from decoder: Decoder) throws {
@@ -93,6 +102,9 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.homeCountryInflationPercent = try container.decodeIfPresent(Double.self, forKey: .homeCountryInflationPercent) ?? 6.0
         self.isGemmaAIEnabled = try container.decodeIfPresent(Bool.self, forKey: .isGemmaAIEnabled) ?? true
         self.gemmaModelVariant = try container.decodeIfPresent(String.self, forKey: .gemmaModelVariant) ?? "gemma-2-2b-it-4bit"
+        self.monthlyCheckInDay = try container.decodeIfPresent(Int.self, forKey: .monthlyCheckInDay) ?? 1
+        self.isMonthlyReminderEnabled = try container.decodeIfPresent(Bool.self, forKey: .isMonthlyReminderEnabled) ?? true
+        self.lastMonthlyCheckInDate = try container.decodeIfPresent(Date.self, forKey: .lastMonthlyCheckInDate)
     }
 
     /// Time horizon in years from current age to life expectancy.

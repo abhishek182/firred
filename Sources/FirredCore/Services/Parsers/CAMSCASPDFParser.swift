@@ -1,40 +1,14 @@
 import Foundation
-#if canImport(PDFKit)
-import PDFKit
-#endif
 
 /// Parser for Indian Consolidated Account Statement (CAS) PDFs from CAMS and KFintech.
 public struct CAMSCASPDFParser: Sendable {
+    private let pdfExtractor = PDFTextExtractor()
+
     public init() {}
 
     /// Extracts text from a CAS PDF file URL, supporting password decryption (e.g. PAN).
     public func extractTextFromPDF(fileURL: URL, password: String? = nil) throws -> String {
-        #if canImport(PDFKit)
-        guard let doc = PDFDocument(url: fileURL) else {
-            throw StatementParseError.unreadableFile("Could not initialize PDF from \(fileURL.lastPathComponent)")
-        }
-
-        if doc.isEncrypted {
-            guard let password = password, !password.isEmpty else {
-                throw StatementParseError.passwordProtected("The CAS PDF is encrypted. Please enter your PAN or PDF password.")
-            }
-            let success = doc.unlock(withPassword: password)
-            if !success {
-                throw StatementParseError.invalidPassword("Failed to decrypt the CAS PDF. Verify your PAN/password.")
-            }
-        }
-
-        var fullText = ""
-        for i in 0..<doc.pageCount {
-            if let page = doc.page(at: i), let pageContent = page.string {
-                fullText.append(pageContent)
-                fullText.append("\n")
-            }
-        }
-        return fullText
-        #else
-        throw StatementParseError.unsupportedFormat("PDFKit is unavailable on this platform.")
-        #endif
+        try pdfExtractor.extractText(from: fileURL, password: password)
     }
 
     /// Parses text extracted from a CAMS or KFintech CAS statement into accounts and holdings.

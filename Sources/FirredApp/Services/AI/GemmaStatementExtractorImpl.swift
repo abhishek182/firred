@@ -1,9 +1,5 @@
 import Foundation
 import FirredCore
-#if canImport(MLXLMCommon) && canImport(MLXLLM)
-import MLXLMCommon
-import MLXLLM
-#endif
 
 /// Implementation of GemmaStatementExtractor for on-device statement parsing and instrument classification.
 /// Executes embedded Gemma 2 on Apple Silicon via MLX when model weights are available,
@@ -47,24 +43,7 @@ public final class GemmaStatementExtractorImpl: GemmaStatementExtractor, Sendabl
         currencies: [CurrencyCode]
     ) async throws -> [GemmaExtractedAccount] {
         let prompt = contextBuilder.buildStatementExtractionPrompt(rawText: text, activeCurrencies: currencies)
-        let container = try await GemmaModelManager.shared.getOrLoadModelContainer()
-
-        let generatedText: String = try await container.perform { context in
-            let userInput = UserInput(prompt: prompt)
-            let input = try await context.processor.prepare(input: userInput)
-
-            var parameters = GenerateParameters()
-            parameters.temperature = 0.0 // Greedy deterministic generation for financial figures
-            parameters.maxTokens = 2048
-
-            var fullText = ""
-            _ = try MLXLMCommon.generate(input: input, parameters: parameters, context: context) { tokens in
-                let chunk = context.tokenizer.decode(tokens: tokens)
-                fullText += chunk
-                return .more
-            }
-            return fullText
-        }
+        let generatedText = try await GemmaModelManager.shared.generate(prompt: prompt, maxTokens: 2048)
 
         let fallbackJurisdiction: CountryJurisdiction = currencies.first == .inr ? .india : .unitedStates
         return jsonParser.parse(

@@ -9,11 +9,11 @@ Single Swift package (`Package.swift`, tools 6.0, macOS 14+). No Xcode project.
 | Target | Kind | Depends on | Role |
 | --- | --- | --- | --- |
 | `FirredCore` | library | Foundation, PDFKit, Compression, SwiftData | Models, calculations, parsers, AMFI parsing, Gemma prompt and JSON helpers. No UI. |
-| `FirredApp` | executable | FirredCore, SwiftUI, AppKit | macOS app: `AppStore`, screens, design system, MLX model loading. |
+| `FirredApp` | executable | FirredCore, SwiftUI, AppKit, MLXLLM, Tokenizers | macOS app: `AppStore`, screens, design system, MLX model loading. |
 | `FirredCLI` | executable | FirredCore | Runs `StatementParserRouter` over files and prints what it found. |
 | `FirredCoreTests` | XCTest | FirredCore | 26 tests across calculators, parsers, real estate, sample data. |
 
-`mlx-swift-lm` is declared as a package dependency, but on `main` no target links its products, so MLX code in `FirredApp` compiles out (see [On-device AI](#on-device-ai)).
+`FirredApp` links `MLXLLM` and `MLXLMCommon` from `mlx-swift-lm`, plus `Tokenizers` from `swift-transformers` for loading the tokenizer from the local model folder (see [On-device AI](#on-device-ai)).
 
 ```
 Sources/
@@ -98,9 +98,13 @@ After onboarding there is no import entry point; accounts are maintained by hand
 
 ## On-device AI
 
-- `GemmaModelManager` (FirredApp) finds weights in the app bundle `Resources/Models/gemma-2-2b-it-4bit` or `~/Library/Application Support/Firred/Models/gemma-2-2b-it-4bit` (`scripts/setup_gemma_model.sh` downloads them from the `mlx-community` Hugging Face repo) and loads them with MLX.
-- `GemmaStatementExtractorImpl` builds the prompt with `GemmaContextBuilder.buildStatementExtractionPrompt`, runs generation, and parses output with `GemmaStatementJSONParser` (pulls the JSON block, maps categories and currencies). On any MLX error it falls back to a heuristic extractor.
-- All MLX code sits behind `#if canImport(MLXLMCommon) && canImport(MLXLLM)`. With the current `Package.swift` that is false, so only the heuristic path runs.
+- `GemmaModelManager` (FirredApp) finds weights in the app bundle `Resources/Models/gemma-2-2b-it-4bit` or `~/Library/Application Support/Firred/Models/gemma-2-2b-it-4bit` (`scripts/setup_gemma_model.sh` downloads them from the `mlx-community` Hugging Face repo) and loads them with MLX via `LLMModelFactory` and a local `TokenizerLoader` (`LocalTokenizerLoader`, swift-transformers). Nothing is downloaded at load time. `<end_of_turn>` is registered as an extra EOS token.
+- `GemmaModelManager.generate(prompt:maxTokens:)` wraps the prompt as a single user turn (the tokenizer's chat template adds Gemma's markers), runs greedy decoding through `ModelContainer.generate`, and returns the streamed text.
+- `GemmaStatementExtractorImpl` builds the prompt with `GemmaContextBuilder.buildStatementExtractionPrompt` and parses output with `GemmaStatementJSONParser` (pulls the JSON block, drops `//` comment lines and trailing commas, maps categories and currencies). On any MLX error it falls back to a heuristic extractor.
+- `GemmaBankStatementExtractorImpl` does the same for savings/checking statements, chunked at 4,500 characters. It then runs `BankStatementHeuristicParser` on the same text and returns `BankStatementExtractionResult.merged(ai:heuristic:sourceText:)`: AI numbers that do not appear in the statement text are dropped (the model tends to copy example values), label-based heuristic balances win over AI balances, and AI rows are kept unless they fail to reconcile (opening + credits − debits = closing, ±1) and the heuristic rows do. Prompt schemas use `<placeholders>`, not sample values, for the same reason.
+- `BankStatementHeuristicParser` reads balances from labels ("Opening Balance", "Your Closing Balance on…", a `<date> B/F <balance>` row) and treats `Total:` and closing-balance lines as the end of a table. Row amount is the last non-zero column before the running balance. It also reads the statement's own debit/credit totals ("Total Withdrawals : X Total Deposits: Y", or HDFC's stacked "Debit Amount / Credit Amount" summary) and keeps them only if opening + credits − debits = closing. `totalOutflowNative` uses those totals, then reconciling rows. The import sheet shows it as Total Outflow and warns when rows don't reconcile.
+- Known gap: HDFC PDFs extract column-by-column with PDFKit's `page.string`, so HDFC rows are wrong; balances and summary totals are right. Fix needs position-aware extraction.
+- All MLX code sits behind `#if canImport(MLXLMCommon) && canImport(MLXLLM)`, which is true with the current `Package.swift`.
 - `GemmaContextBuilder.buildDecumulationPrompt` exists but nothing calls it. `GemmaCopilotDrawerView` shows fixed text and an input field that only clears itself.
 
 ## CLI
