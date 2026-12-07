@@ -21,6 +21,9 @@ public enum ExpenseType: String, Codable, Sendable, CaseIterable, Identifiable {
 public enum WithdrawalSourceKind: String, Codable, Sendable, CaseIterable {
     case manual = "MANUAL"
     case bankStatementImport = "BANK_STATEMENT"
+    /// Credit from the portfolio (MF redemption, broker payout, FD maturity) found by transfer matching.
+    /// Money crossing into spending accounts, not spending itself.
+    case portfolioWithdrawal = "PORTFOLIO_WITHDRAWAL"
 }
 
 /// A logged withdrawal or decumulation event from a specific account.

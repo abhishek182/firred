@@ -9,6 +9,7 @@ swift build                      # all targets
 swift run FirredApp              # launch the macOS app
 swift run FirredCLI [files...]   # run statement parsers on files (defaults to samples/*)
 swift run FirredCLI --bank [--dump-dir DIR] samples/*.pdf   # bank statements: balances, row totals, reconciliation gap
+swift run FirredCLI --cashflow [--self NAME] [--rows] samples/*.pdf   # transfer matching + balance-delta spend across statements
 swift test                       # FirredCoreTests
 swift test --filter GuytonKlingerTests
 scripts/setup_gemma_model.sh     # download Gemma 2 2B 4-bit (MLX) to ~/Library/Application Support/Firred/Models
@@ -21,7 +22,7 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
 
 - **FirredCore** (library, no UI, no third-party deps): models, calculations, parsers, quote services, Gemma prompt/JSON helpers. Everything testable lives here.
   - `Models/` value types (`UserProfile`, `Account`, `Holding`, `WithdrawalRecord`, `RealEstateAsset`, `FixedIncomeEntry`, `PortfolioSummary`, enums for currency, jurisdiction, liquidity tier, instrument category). `SampleData` is for previews and tests only.
-  - `Calculations/` `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `CurrencyConverter`.
+  - `Calculations/` `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `CurrencyConverter`, `TransferMatcher` (cross-account transfer pairing and cashflow roles), `MonthlyCashflowCalculator` (balance-delta spend).
   - `Services/Parsers/` broker statement parsers (Zerodha, INDmoney CSV/PDF, Schwab, Merrill CSV, CAMS CAS PDF, XLSX) behind `StatementParserRouter`.
   - `Services/AMFIQuoteService` AMFI NAV fetch/parse. `Services/AI/` extractor protocol.
   - `AI/` `GemmaContextBuilder` (prompt) and `GemmaStatementJSONParser` (model output to accounts).
