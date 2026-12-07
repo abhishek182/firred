@@ -76,6 +76,18 @@ The profile also stores `capitalPreservationCutPercent` and `prosperityRaisePerc
 
 Real estate is an account with category `.realEstate`, Tier 3 by default, whose balance is market value minus mortgage. It counts toward total and locked net worth but not liquid net worth.
 
+## Transfer matching and monthly spend
+
+`TransferMatcher.classify` looks at every imported bank row across all accounts and gives each a `CashflowRole`.
+
+- **Own transfer pairs**: a debit in one account and a credit in another, same currency, identical amount, dates within 3 days. A shared bank reference (10+ digit UPI RRN or IMPS ref, or a long UTR) always pairs. Without one, both legs must look like bank transfers (not card bills, ATM, dividends, interest or portfolio flows) and either a self hint (the profile name) appears in a narration or the amount is at least 10,000. Best pairs win: reference match, then fewest days apart, then credit after debit. One-to-one.
+- **Unpaired credits**, first rule that applies: interest words → `interest`; dividend/IDCW words → `dividend`; ACH/NACH/ECS/CMS credit without redemption words → `dividend` (AMCs pay IDCW and companies pay dividends this way); broker, AMC/RTA, FD maturity or redemption words, or a user portfolio hint → `portfolioWithdrawal`; self hint or "own a/c" style words → `ownTransfer` (flagged unmatched); else `otherInflow`.
+- **Unpaired debits**: broker, AMC, SIP or FD/RD creation → `investment`; self hint or self-transfer words → `ownTransfer` (unmatched); else `spend`.
+
+`MonthlyCashflowCalculator.cashflow` per account and month: spend = opening + inflows − closing − (own transfers out + investments out). Inflows use the statement's stated credit total when given. Transfers cancel: the receiving account's inflow is offset by its higher closing balance, and the sender removes the debit as non-spend. Debits the parser missed still land in spend. Without both balances it falls back to the sum of `spend` rows.
+
+In the app, `AppStore.reconcileCashflow` runs after every bank statement import: paired debits become excluded `selfTransfer` rows (that statement's spend records are rebuilt), and every `portfolioWithdrawal` credit becomes a ledger record with `sourceKind == .portfolioWithdrawal`. Spend metrics (CWR, YTD burn, this month, spending patterns) read `spendWithdrawals`, which leaves those records out.
+
 ## Statement sources
 
 Deterministic parsers, each with unit tests:

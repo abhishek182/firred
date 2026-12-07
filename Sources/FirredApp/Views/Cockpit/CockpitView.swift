@@ -72,7 +72,7 @@ public struct CockpitView: View {
     @ViewBuilder
     private func heroCard(theme: TactileTheme) -> some View {
         let status = store.guardrailStatus
-        let hasLoggedSpending = !store.withdrawals.isEmpty
+        let hasLoggedSpending = !store.spendWithdrawals.isEmpty
         let safeThisMonth = max(Decimal.zero, store.monthlySafeLimitBase - store.currentMonthSpendBase)
 
         VStack(alignment: .leading, spacing: 18) {
@@ -149,7 +149,7 @@ public struct CockpitView: View {
         let fraction: Double = limit > 0
             ? NSDecimalNumber(decimal: spent / limit).doubleValue
             : 0
-        let latest = store.withdrawals.max(by: { $0.date < $1.date })
+        let latest = store.spendWithdrawals.max(by: { $0.date < $1.date })
 
         VStack(alignment: .leading, spacing: 12) {
             Text("Spending this year")

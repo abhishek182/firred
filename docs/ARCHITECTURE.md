@@ -11,7 +11,7 @@ Single Swift package (`Package.swift`, tools 6.0, macOS 14+). No Xcode project.
 | `FirredCore` | library | Foundation, PDFKit, Compression, SwiftData | Models, calculations, parsers, AMFI parsing, Gemma prompt and JSON helpers. No UI. |
 | `FirredApp` | executable | FirredCore, SwiftUI, AppKit, MLXLLM, Tokenizers | macOS app: `AppStore`, screens, design system, MLX model loading. |
 | `FirredCLI` | executable | FirredCore | Runs `StatementParserRouter` over files and prints what it found. |
-| `FirredCoreTests` | XCTest | FirredCore | 26 tests across calculators, parsers, real estate, sample data. |
+| `FirredCoreTests` | XCTest | FirredCore | 52 tests across calculators, parsers, transfer matching, real estate, sample data. |
 
 `FirredApp` links `MLXLLM` and `MLXLMCommon` from `mlx-swift-lm`, plus `Tokenizers` from `swift-transformers` for loading the tokenizer from the local model folder (see [On-device AI](#on-device-ai)).
 
@@ -21,7 +21,8 @@ Sources/
 │   ├── Models/          UserProfile, Account, Holding, WithdrawalRecord, RealEstateAsset,
 │   │                    FixedIncomeEntry, PortfolioSummary, CurrencyCode, CountryJurisdiction,
 │   │                    LiquidityTier, InstrumentCategory, SampleData
-│   ├── Calculations/    SWRCalculator, GuytonKlingerGuardrails, CashCushionRunway, CurrencyConverter
+│   ├── Calculations/    SWRCalculator, GuytonKlingerGuardrails, CashCushionRunway, CurrencyConverter,
+│   │                    TransferMatcher, MonthlyCashflowCalculator
 │   ├── Services/
 │   │   ├── Parsers/     StatementParserRouter, StatementModels, XLSXParser, CAMSCASPDFParser,
 │   │   │                INDmoneyPDFParser, INDmoneyCSVParser, ZerodhaCSVParser,
@@ -110,6 +111,8 @@ After onboarding there is no import entry point; accounts are maintained by hand
 ## CLI
 
 `swift run FirredCLI [paths...]` parses each file with `StatementParserRouter` (currencies INR and USD) and prints format, accounts and holdings. With no arguments it tries files under `samples/`, which is gitignored.
+
+`swift run FirredCLI --cashflow [--self NAME] [--rows] statements...` treats each bank statement as one account, runs `TransferMatcher` across them and prints matched transfers and balance-delta spend per account. `--rows` lists each row with its role; keep that output local.
 
 ## Privacy
 

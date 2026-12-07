@@ -291,7 +291,7 @@ public final class AppStore {
     /// Annualized actual spending based on tracked withdrawals (falls back to baseline when empty).
     public var annualizedActualSpendBase: Decimal {
         swrCalculator.calculateAnnualizedActualSpend(
-            withdrawals: withdrawals,
+            withdrawals: spendWithdrawals,
             fallbackAnnualBaseline: annualBaselineSpendingBase,
             converter: converter,
             baseCurrency: baseCurrency
@@ -301,7 +301,7 @@ public final class AppStore {
     /// Trailing 12-month actual spending in base currency.
     public var trailing12MonthSpendBase: Decimal {
         swrCalculator.calculateTrailing12MonthSpend(
-            withdrawals: withdrawals,
+            withdrawals: spendWithdrawals,
             converter: converter,
             baseCurrency: baseCurrency
         )
@@ -333,7 +333,7 @@ public final class AppStore {
         let cal = Calendar.current
         let now = Date()
         let comps = cal.dateComponents([.year, .month], from: now)
-        return withdrawals
+        return spendWithdrawals
             .filter { cal.dateComponents([.year, .month], from: $0.date) == comps }
             .reduce(Decimal.zero) { sum, record in
                 sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
@@ -405,7 +405,7 @@ public final class AppStore {
     /// Total decumulation withdrawals executed year-to-date in base currency.
     public var ytdBurnBase: Decimal {
         swrCalculator.calculateYearToDateSpend(
-            withdrawals: withdrawals,
+            withdrawals: spendWithdrawals,
             converter: converter,
             baseCurrency: baseCurrency
         )
@@ -659,42 +659,111 @@ public final class AppStore {
         bankTransactions.insert(contentsOf: persistedTransactions, at: 0)
         bankTransactions.sort { $0.date > $1.date }
 
-        // Group true spend debits by ExpenseType into consolidated WithdrawalRecords
-        let spendDebits = persistedTransactions.filter { $0.direction == .debit && !$0.isExcludedFromSpend }
+        rebuildSpendRecords(forImport: importId)
+        reconcileCashflow()
+        profile.lastMonthlyCheckInDate = Date()
+        persist()
+    }
+
+    // MARK: - Transfer matching
+
+    /// Names that mark a narration as the user's own account.
+    private var selfTransferHints: [String] {
+        let name = profile.name.trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? [] : [name]
+    }
+
+    /// Cross-account view of every imported bank row: own transfers paired, credits tagged
+    /// as portfolio withdrawal, dividend, interest or other inflow.
+    public var cashflowClassification: CashflowClassification {
+        TransferMatcher(selfHints: selfTransferHints).classify(bankTransactions)
+    }
+
+    /// Ledger records that represent spending. Portfolio withdrawals are money moving, not money spent.
+    public var spendWithdrawals: [WithdrawalRecord] {
+        withdrawals.filter { $0.sourceKind != .portfolioWithdrawal }
+    }
+
+    /// Re-runs transfer matching over all imported statements:
+    /// debits paired with a credit in another account become excluded self-transfers (and their month's
+    /// spend records are rebuilt), and credits from the portfolio are logged as portfolio withdrawals.
+    func reconcileCashflow() {
+        let classification = cashflowClassification
+        let pairedDebits = Set(classification.matches.map(\.debitId))
+        var touchedImports = Set<UUID>()
+        for i in bankTransactions.indices where pairedDebits.contains(bankTransactions[i].id) {
+            guard !bankTransactions[i].isExcludedFromSpend || bankTransactions[i].spendCategory != .selfTransfer else { continue }
+            bankTransactions[i].spendCategory = .selfTransfer
+            bankTransactions[i].isExcludedFromSpend = true
+            touchedImports.insert(bankTransactions[i].statementImportId)
+        }
+        for importId in touchedImports { rebuildSpendRecords(forImport: importId) }
+
+        withdrawals.removeAll { $0.sourceKind == .portfolioWithdrawal }
+        let accountsById = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0) })
+        for tx in bankTransactions where tx.direction == .credit && classification.role(of: tx.id) == .portfolioWithdrawal {
+            withdrawals.append(WithdrawalRecord(
+                date: tx.date,
+                amountNative: tx.amountNative,
+                currency: tx.currency,
+                amountInBaseCurrency: converter.convert(amount: tx.amountNative, from: tx.currency, to: baseCurrency),
+                sourceAccountId: tx.accountId,
+                sourceAccountName: tx.accountName,
+                sourceJurisdiction: accountsById[tx.accountId]?.jurisdiction ?? profile.homeCountry,
+                expenseType: .essentialBaseline,
+                category: "Portfolio withdrawal",
+                notes: tx.merchantOrCounterparty,
+                sourceKind: .portfolioWithdrawal,
+                statementImportId: tx.statementImportId
+            ))
+        }
+        withdrawals.sort { $0.date > $1.date }
+    }
+
+    /// Replaces one statement import's spend records: true spend debits grouped by ExpenseType.
+    private func rebuildSpendRecords(forImport importId: UUID) {
+        guard let importRecord = statementImports.first(where: { $0.id == importId }) else { return }
+        withdrawals.removeAll { $0.statementImportId == importId && $0.sourceKind == .bankStatementImport }
+
+        let account = accounts.first { $0.id == importRecord.accountId }
+        let spendDebits = bankTransactions.filter {
+            $0.statementImportId == importId && $0.direction == .debit && !$0.isExcludedFromSpend
+        }
+        if let i = statementImports.firstIndex(where: { $0.id == importId }) {
+            let rows = bankTransactions.filter { $0.statementImportId == importId && $0.direction == .debit }
+            statementImports[i].totalSpendBase = rows.filter { !$0.isExcludedFromSpend }.reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
+            statementImports[i].totalExcludedTransfersBase = rows.filter(\.isExcludedFromSpend).reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
+        }
         let grouped = Dictionary(grouping: spendDebits) { $0.spendCategory.expenseType }
         let monthFormatter = DateFormatter()
         monthFormatter.dateFormat = "MMM yyyy"
-        let monthLabel = monthFormatter.string(from: monthStart)
+        let monthLabel = monthFormatter.string(from: importRecord.statementMonth)
 
         for (expenseType, txs) in grouped {
             let sumNative = txs.reduce(Decimal.zero) { $0 + $1.amountNative }
             guard sumNative > 0 else { continue }
-            let sumBase = converter.convert(amount: sumNative, from: account.nativeCurrency, to: baseCurrency)
             let topCategories = Dictionary(grouping: txs) { $0.spendCategory.displayName }
                 .sorted { $0.value.count > $1.value.count }
                 .prefix(2)
                 .map { $0.key }
                 .joined(separator: ", ")
 
-            let record = WithdrawalRecord(
-                date: monthStart,
+            withdrawals.append(WithdrawalRecord(
+                date: importRecord.statementMonth,
                 amountNative: sumNative,
-                currency: account.nativeCurrency,
-                amountInBaseCurrency: sumBase,
-                sourceAccountId: account.id,
-                sourceAccountName: account.name,
-                sourceJurisdiction: account.jurisdiction,
+                currency: importRecord.currency,
+                amountInBaseCurrency: converter.convert(amount: sumNative, from: importRecord.currency, to: baseCurrency),
+                sourceAccountId: importRecord.accountId,
+                sourceAccountName: importRecord.accountName,
+                sourceJurisdiction: account?.jurisdiction ?? profile.homeCountry,
                 expenseType: expenseType,
                 category: "\(monthLabel) • \(topCategories)",
-                notes: "Imported from \(fileName) (\(txs.count) txns)",
+                notes: "Imported from \(importRecord.fileName) (\(txs.count) txns)",
                 sourceKind: .bankStatementImport,
                 statementImportId: importId
-            )
-            withdrawals.insert(record, at: 0)
+            ))
         }
         withdrawals.sort { $0.date > $1.date }
-        profile.lastMonthlyCheckInDate = Date()
-        persist()
     }
 
     public func completeOnboarding(profile: UserProfile, importedAccounts: [Account]) {

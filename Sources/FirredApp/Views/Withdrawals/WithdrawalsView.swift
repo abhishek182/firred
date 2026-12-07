@@ -133,16 +133,18 @@ public struct WithdrawalsView: View {
                 } else {
                     VStack(spacing: 10) {
                         ForEach(store.withdrawals) { record in
+                            // Portfolio withdrawals are derived from imported statements on every import; not hand-edited.
+                            let isDerived = record.sourceKind == .portfolioWithdrawal
                             WithdrawalRow(
                                 date: dateFormatter.string(from: record.date),
                                 account: record.sourceAccountName,
                                 category: record.category.isEmpty ? record.expenseType.rawValue : record.category,
                                 notes: record.notes,
                                 amount: "-\(store.formatMoney(record.amountNative, in: record.currency))",
-                                onEdit: {
+                                onEdit: isDerived ? nil : {
                                     editingRecord = record
                                 },
-                                onDelete: {
+                                onDelete: isDerived ? nil : {
                                     store.deleteWithdrawal(id: record.id)
                                 }
                             )
