@@ -34,7 +34,7 @@ Sources/
 ├── FirredApp/
 │   ├── App/FirredApp.swift
 │   ├── AppStore.swift
-│   ├── DesignSystem/    Tactile3DModifier (TactileTheme, ThemeTokens), ThemeGradients, CurrencyFormatter
+│   ├── DesignSystem/    FirredComponents (cards, badges, stat tiles, asset group icons), legacy Tactile3DModifier, CurrencyFormatter
 │   ├── Services/AI/     GemmaModelManager, GemmaStatementExtractorImpl
 │   └── Views/           MainWindowView, Sidebar, Cockpit, Accounts, Withdrawals, Guardrails,
 │                        Simulations, Settings, Copilot, Onboarding
@@ -66,18 +66,19 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 
 ## Screens
 
-`FirredApp` opens one `WindowGroup` (hidden title bar, min 1050 × 720) with `MainWindowView` and presents `OnboardingWizardView` as a non-dismissable sheet while `profile.hasCompletedOnboarding` is false. `MainWindowView` is a custom top bar (base currency, privacy mask, refresh, theme, Gemma toggle) over sidebar + content, with the Copilot drawer on the right.
+`FirredApp` opens one `WindowGroup` (unified toolbar, min 900 × 640) with `MainWindowView`, a `Settings` scene (⌘,) with `SettingsView`, and presents `OnboardingWizardView` as a non-dismissable sheet while `profile.hasCompletedOnboarding` is false. `MainWindowView` is a `NavigationSplitView`: a source-list `SidebarView` driven by `AppSection` (raw values match `AppStore.selectedTab`), and a detail column whose title and subtitle sit in the window toolbar with the currency picker, privacy toggle (⇧⌘P), Ask Gemma toggle and, on Accounts, Refresh Prices. The Copilot is an `.inspector`.
 
 | Sidebar item | View | What works |
 | --- | --- | --- |
-| Cockpit | `CockpitView` | Hero: CWR with plain-language guardrail status, corridor bar (lower/target/upper), safe-to-spend this month, net worth. Two cards: spending this year vs safe annual limit, cash runway vs target. Monthly check-in banner when due. All live from `AppStore`. |
-| Accounts & Assets | `AccountsView` | Net worth summary split by access (cash / investments / locked) and home vs offshore. List, add, edit, delete accounts with manual balance; add and edit real estate. |
-| Withdrawal Ledger | `WithdrawalsView` | Log, edit, delete withdrawals with source account, currency, expense type. |
+| Overview | `CockpitView` | Hero: CWR with plain-language guardrail status, corridor bar (lower/target/upper), safe-to-spend this month, net worth. Two cards: spending this year vs safe annual limit, cash runway vs target. Monthly check-in banner when due. All live from `AppStore`. |
+| Accounts | `AccountsView` | Net worth summary split by access (cash / investments / locked) and home vs offshore. List, add, edit, delete accounts with manual balance; add and edit real estate. |
+| Spending | `WithdrawalsView` | Log, edit, delete withdrawals with source account, currency, expense type. |
 | Guardrails | `GuardrailsView` | Live status, editable target and bands, rule toggles, cut/raise percentages, reset to defaults. Inflation-skip status reads a manual `isPriorYearReturnNegative` flag. |
-| Monte Carlo Tests | `SimulationsView` | Static mockup: hardcoded percentile cards and crisis rows, labelled with a `PreviewNotice`. |
-| Settings & Theme | `SettingsView` | Theme picker, monthly reminder, real storage folder with Show in Finder, reset with confirmation. No export yet. |
+| (hidden) | `SimulationsView` | Static mockup, not in the sidebar until a Monte Carlo engine exists (`AppSection.visible`). |
 
-The design system is `TactileTheme(colorScheme:)` plus `ThemeTokens`, applied through view modifiers in `Tactile3DModifier.swift`. `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme. The visual reference is `docs/mockup/index.html`.
+`SettingsView` (Settings window) has General (appearance, main currency, monthly reminder), Profile (name, ages, home country), On-device AI (Gemma toggle, model status) and Data (storage folder, delete all data) tabs, each a grouped `Form`. No export yet.
+
+The design system is moving from `TactileTheme`/`ThemeTokens` (`Tactile3DModifier.swift`) to native controls plus the shared components in `FirredComponents.swift`; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Screens still using the tactile modifiers are migrated one at a time. `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme.
 
 ## Onboarding and statement import
 

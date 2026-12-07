@@ -12,10 +12,10 @@ struct FirredApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Firred — Decumulation Cockpit") {
+        WindowGroup("Firred") {
             MainWindowView()
                 .environment(store)
-                .frame(minWidth: 1050, idealWidth: 1200, minHeight: 720, idealHeight: 820)
+                .frame(minWidth: 900, idealWidth: 1200, minHeight: 640, idealHeight: 820)
                 .sheet(isPresented: .constant(!store.profile.hasCompletedOnboarding)) {
                     OnboardingWizardView()
                         .environment(store)
@@ -27,13 +27,12 @@ struct FirredApp: App {
                         dayOfMonth: store.profile.monthlyCheckInDay
                     )
                 }
-                .task {
-                    await ReminderService.shared.syncMonthlyReminder(
-                        enabled: store.profile.isMonthlyReminderEnabled,
-                        dayOfMonth: store.profile.monthlyCheckInDay
-                    )
-                }
         }
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified)
+
+        Settings {
+            SettingsView()
+                .environment(store)
+        }
     }
 }

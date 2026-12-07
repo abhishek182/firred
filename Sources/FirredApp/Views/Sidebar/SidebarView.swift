@@ -1,145 +1,109 @@
 import SwiftUI
+import FirredCore
 
+/// Screens reachable from the sidebar. Raw values match `AppStore.selectedTab`.
+public enum AppSection: String, CaseIterable, Identifiable, Sendable {
+    case overview = "cockpit"
+    case accounts = "accounts"
+    case spending = "withdrawals"
+    case guardrails = "guardrails"
+    case simulations = "simulations"
+
+    public var id: String { rawValue }
+
+    /// Sections shown in the sidebar. Simulations stays hidden until the Monte Carlo engine exists.
+    public static let visible: [AppSection] = [.overview, .accounts, .spending, .guardrails]
+
+    public var title: String {
+        switch self {
+        case .overview: return "Overview"
+        case .accounts: return "Accounts"
+        case .spending: return "Spending"
+        case .guardrails: return "Guardrails"
+        case .simulations: return "Projections"
+        }
+    }
+
+    /// One plain sentence that says what the screen is for. Shown as the window subtitle.
+    public var subtitle: String {
+        switch self {
+        case .overview: return "Are you spending at a safe rate?"
+        case .accounts: return "Everything you own, grouped by type"
+        case .spending: return "What you've taken out, and whether it fits your plan"
+        case .guardrails: return "When to cut back, and when you can spend more"
+        case .simulations: return "How your plan holds up in bad markets"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .overview: return "gauge.with.dots.needle.33percent"
+        case .accounts: return "wallet.pass"
+        case .spending: return "arrow.up.right.circle"
+        case .guardrails: return "checkmark.shield"
+        case .simulations: return "chart.line.uptrend.xyaxis"
+        }
+    }
+
+    public init(tab: String) {
+        self = AppSection(rawValue: tab) ?? .overview
+    }
+}
+
+/// Native source-list sidebar: sections, then the profile and a privacy note pinned to the bottom.
 public struct SidebarView: View {
-    @Binding public var selectedTab: String
-    @Environment(\.colorScheme) var colorScheme
+    @Binding public var selection: AppSection?
     @Environment(AppStore.self) private var store
 
-    public init(selectedTab: Binding<String>) {
-        self._selectedTab = selectedTab
+    public init(selection: Binding<AppSection?>) {
+        self._selection = selection
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
+        List(selection: $selection) {
+            Section("Firred") {
+                ForEach(AppSection.visible) { section in
+                    Label(section.title, systemImage: section.systemImage)
+                        .tag(section)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            footer
+        }
+    }
+
+    private var footer: some View {
         let profile = store.profile
         let trimmedName = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let displayName = trimmedName.isEmpty ? "Your Profile" : trimmedName
-        let initials = String(
-            trimmedName.split(separator: " ").prefix(2).compactMap { $0.first }
-        ).uppercased()
-        let horizonYears = max(0, profile.lifeExpectancyAge - profile.currentAge)
+        let initials = String(trimmedName.split(separator: " ").prefix(2).compactMap { $0.first }).uppercased()
 
-        VStack(alignment: .leading, spacing: 20) {
-            // PROFILE CARD
-            HStack(spacing: 12) {
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
                 Text(initials.isEmpty ? "?" : initials)
-                    .font(.system(size: 11, weight: .black))
-                    .frame(width: 36, height: 36)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: "fde68a"), Color(hex: "d97706")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .foregroundStyle(.black)
-                    .cornerRadius(10)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(displayName)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(theme.textPrimary)
-                    Text("Age \(profile.currentAge) • \(horizonYears)y horizon")
-                        .font(.system(size: 10))
-                        .foregroundStyle(theme.textSecondary)
+                    .font(.caption.weight(.bold))
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(Color.accentColor.opacity(0.18)))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(trimmedName.isEmpty ? "Your profile" : trimmedName)
+                        .font(.callout.weight(.semibold))
+                        .lineLimit(1)
+                    Text("Age \(profile.currentAge) · plan to \(profile.lifeExpectancyAge)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                Spacer()
-            }
-            .padding(12)
-            .tactile3DCard()
-
-            Text("DECUMULATION CORE")
-                .font(.system(size: 10, weight: .black, design: .monospaced))
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, 6)
-
-            // NAV ITEMS
-            VStack(spacing: 6) {
-                SidebarNavItem(id: "cockpit", title: "Cockpit", icon: "square.grid.2x2.fill", selectedTab: $selectedTab)
-                SidebarNavItem(id: "accounts", title: "Accounts & Assets", icon: "wallet.pass.fill", selectedTab: $selectedTab)
-                SidebarNavItem(id: "withdrawals", title: "Withdrawal Ledger", icon: "arrow.up.right.circle.fill", selectedTab: $selectedTab)
-                SidebarNavItem(id: "guardrails", title: "Guardrails", icon: "checkmark.shield.fill", selectedTab: $selectedTab)
-                SidebarNavItem(id: "simulations", title: "Monte Carlo Tests", icon: "chart.line.uptrend.xyaxis", selectedTab: $selectedTab)
-                SidebarNavItem(id: "settings", title: "Settings & Theme", icon: "gearshape.fill", selectedTab: $selectedTab)
-            }
-
-            Spacer()
-
-            // VAULT BADGE
-            HStack(spacing: 10) {
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(theme.textSecondary)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("On-Device Vault")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
-                    Text("Air-gapped calculation engine")
-                        .font(.system(size: 9))
-                        .foregroundStyle(theme.textSecondary)
+                Spacer(minLength: 0)
+                SettingsLink {
+                    Image(systemName: "gearshape")
                 }
+                .buttonStyle(.borderless)
+                .help("Settings (⌘,)")
             }
-            .padding(10)
-            .insetPanel()
+            Label("Stored only on this Mac", systemImage: "lock")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .padding(.top, 44)
-        .padding([.horizontal, .bottom], 14)
-        .frame(width: 240)
-        .background(colorScheme == .dark ? Color(hex: "12141b") : Color(hex: "f1f5f9"))
-    }
-}
-
-public struct SidebarNavItem: View {
-    public let id: String
-    public let title: String
-    public let icon: String
-    @Binding public var selectedTab: String
-    @Environment(\.colorScheme) var colorScheme
-
-    public init(id: String, title: String, icon: String, selectedTab: Binding<String>) {
-        self.id = id
-        self.title = title
-        self.icon = icon
-        self._selectedTab = selectedTab
-    }
-
-    public var isSelected: Bool { selectedTab == id }
-
-    public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-
-        Button(action: { selectedTab = id }) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(isSelected ? theme.textPrimary : theme.textSecondary)
-                Text(title)
-                    .font(.system(size: 12, weight: isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? theme.textPrimary : theme.textSecondary)
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .modifier(GroupModifier(isActive: isSelected))
-    }
-}
-
-public struct GroupModifier: ViewModifier {
-    public let isActive: Bool
-
-    public init(isActive: Bool) {
-        self.isActive = isActive
-    }
-
-    @ViewBuilder
-    public func body(content: Content) -> some View {
-        if isActive {
-            content.tactile3DSelection()
-        } else {
-            content
-        }
+        .padding(12)
     }
 }
