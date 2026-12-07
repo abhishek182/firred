@@ -33,7 +33,7 @@ public struct SpendingPatternsView: View {
         let df = DateFormatter()
         df.dateFormat = "MMM yy"
 
-        let grouped = Dictionary(grouping: store.withdrawals) { record -> Date in
+        let grouped = Dictionary(grouping: store.spendWithdrawals) { record -> Date in
             cal.date(from: cal.dateComponents([.year, .month], from: record.date)) ?? record.date
         }
 

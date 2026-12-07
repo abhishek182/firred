@@ -9,6 +9,11 @@ struct FirredCLIMain {
         print("================================================================================")
 
         var args = Array(CommandLine.arguments.dropFirst())
+        if args.first == "--cashflow" {
+            args.removeFirst()
+            runCashflow(paths: args)
+            return
+        }
         if args.first == "--bank" {
             args.removeFirst()
             runBankStatements(paths: args)
@@ -127,6 +132,81 @@ struct FirredCLIMain {
 
         print("\n================================================================================")
         print("✓ Verification completed.")
+    }
+
+    /// `FirredCLI --cashflow [--self NAME]... [--rows] files...`: treats each statement as one account,
+    /// matches transfers across them and prints balance-delta spend per account.
+    static func runCashflow(paths: [String]) {
+        var paths = paths
+        var selfHints: [String] = []
+        while let i = paths.firstIndex(of: "--self"), i + 1 < paths.count {
+            selfHints.append(paths[i + 1])
+            paths.removeSubrange(i...(i + 1))
+        }
+        let showRows = paths.contains("--rows")
+        paths.removeAll { $0 == "--rows" }
+
+        let parser = BankStatementHeuristicParser()
+        var statements: [(name: String, statement: AccountMonthStatement)] = []
+        var all: [BankTransaction] = []
+        for path in paths {
+            let url = URL(fileURLWithPath: path)
+            guard let raw = try? PDFTextExtractor().extractText(from: url) else {
+                print("error reading \(url.lastPathComponent)")
+                continue
+            }
+            let r = parser.parse(text: raw, currency: .inr, knownSelfAccountHints: selfHints)
+            let accountId = UUID()
+            let name = url.deletingPathExtension().lastPathComponent
+            statements.append((name, AccountMonthStatement(
+                accountId: accountId, month: r.statementMonth,
+                openingBalanceNative: r.openingBalanceNative, closingBalanceNative: r.closingBalanceNative,
+                statedCreditTotalNative: r.statementCreditTotalNative
+            )))
+            all += r.transactions.map {
+                BankTransaction(
+                    id: $0.id, accountId: accountId, accountName: name, date: $0.date, narration: $0.narration,
+                    amountNative: $0.amountNative, currency: .inr, amountInBaseCurrency: $0.amountNative,
+                    direction: $0.direction, channel: $0.channel, spendCategory: $0.spendCategory,
+                    statementImportId: accountId
+                )
+            }
+        }
+
+        let classification = TransferMatcher(selfHints: selfHints).classify(all)
+        let calc = MonthlyCashflowCalculator()
+        let names = Dictionary(uniqueKeysWithValues: statements.map { ($0.statement.accountId, $0.name) })
+        let byId = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+        let df = DateFormatter()
+        df.dateFormat = "dd MMM"
+
+        print("\nMatched transfers: \(classification.matches.count)")
+        for m in classification.matches {
+            guard let d = byId[m.debitId], let c = byId[m.creditId] else { continue }
+            print("  \(names[d.accountId] ?? "?") → \(names[c.accountId] ?? "?")  \(d.amountNative)  \(df.string(from: d.date))→\(df.string(from: c.date))  \(m.referenceMatched ? "ref" : "amount+date")")
+        }
+        print("Unmatched own-transfer legs: \(classification.unmatchedOwnTransferIds.count)")
+
+        var household: Decimal = 0
+        for (name, statement) in statements {
+            let flow = calc.cashflow(for: statement, transactions: all, classification: classification)
+            household += flow.spendNative
+            print("\n--- \(name)  [\(flow.method.rawValue)]")
+            print("spend: \(flow.spendNative)")
+            for role in CashflowRole.allCases {
+                let i = flow.inflow(role), o = flow.outflow(role)
+                if i != 0 || o != 0 { print("  \(role.displayName): in \(i)  out \(o)") }
+            }
+            if showRows {
+                for tx in all where tx.accountId == statement.accountId {
+                    let role = classification.role(of: tx.id)?.displayName ?? "?"
+                    print("    \(df.string(from: tx.date)) \(tx.direction == .credit ? "+" : "-")\(tx.amountNative)  [\(role)]  \(tx.narration.prefix(60))")
+                }
+            }
+        }
+        let withdrawals = calc.portfolioWithdrawals(in: all, classification: classification)
+        print("\nHousehold spend: \(household)")
+        print("Portfolio withdrawals: \(withdrawals.count) totalling \(withdrawals.reduce(Decimal(0)) { $0 + $1.amountNative })")
     }
 
     /// `FirredCLI --bank [--dump-dir DIR] files...`: heuristic savings-statement parse, balances and reconciliation only.
