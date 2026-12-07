@@ -1,9 +1,11 @@
 import SwiftUI
+import AppKit
 import FirredCore
 
 public struct SettingsView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(AppStore.self) private var store
+    @State private var isConfirmingReset = false
 
     public init() {}
 
@@ -13,10 +15,10 @@ public struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Settings & Preferences")
+                    Text("Settings")
                         .font(.system(size: 22, weight: .black))
                         .foregroundStyle(theme.textPrimary)
-                    Text("Local encrypted vault parameters and security options")
+                    Text("Appearance, reminders and local data")
                         .font(.caption)
                         .foregroundStyle(theme.textSecondary)
                 }
@@ -103,108 +105,56 @@ public struct SettingsView: View {
                 .padding(20)
                 .tactile3DCard()
 
-                // MONTHLY CHECK-IN REMINDER
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("MONTHLY CASHFLOW CHECK-IN REMINDER")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundStyle(theme.textSecondary)
-
-                    Toggle("Remind me to upload savings bank statements every month", isOn: Binding(
-                        get: { store.profile.isMonthlyReminderEnabled },
-                        set: { newVal in
-                            var updated = store.profile
-                            updated.isMonthlyReminderEnabled = newVal
-                            store.updateProfile(updated)
-                            Task {
-                                await ReminderService.shared.syncMonthlyReminder(
-                                    enabled: updated.isMonthlyReminderEnabled,
-                                    dayOfMonth: updated.monthlyCheckInDay
-                                )
-                            }
-                        }
-                    ))
-                    .font(.system(size: 13, weight: .medium))
-
-                    if store.profile.isMonthlyReminderEnabled {
-                        HStack {
-                            Text("Day of month:")
-                                .font(.caption)
-                                .foregroundStyle(theme.textSecondary)
-                            Picker("", selection: Binding(
-                                get: { store.profile.monthlyCheckInDay },
-                                set: { newDay in
-                                    var updated = store.profile
-                                    updated.monthlyCheckInDay = newDay
-                                    store.updateProfile(updated)
-                                    Task {
-                                        await ReminderService.shared.syncMonthlyReminder(
-                                            enabled: updated.isMonthlyReminderEnabled,
-                                            dayOfMonth: updated.monthlyCheckInDay
-                                        )
-                                    }
-                                }
-                            )) {
-                                ForEach(1...28, id: \.self) { day in
-                                    Text("Day \(day)").tag(day)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 110)
-
-                            Text("(at 10:00 AM local notification)")
-                                .font(.caption2)
-                                .foregroundStyle(theme.textSecondary)
-                        }
-                    }
-                }
-                .padding(20)
-                .tactile3DCard()
-
                 // LOCAL STORAGE LOCATION
                 VStack(alignment: .leading, spacing: 12) {
                     Text("LOCAL STORAGE LOCATION")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
                         .foregroundStyle(theme.textSecondary)
 
-                    Text("~/Library/Application Support/Firred/firred.store")
+                    Text(AppStore.storageDirectory.path)
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(theme.textPrimary)
+                        .textSelection(.enabled)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .insetPanel()
 
-                    HStack(spacing: 12) {
-                        Button(action: {}) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "square.and.arrow.up")
-                                Text("Export Encrypted Backup JSON")
-                            }
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(theme.textPrimary)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .tactile3DCard()
+                    Text("Stored as plain JSON files on this Mac. Nothing is uploaded.")
+                        .font(.caption)
+                        .foregroundStyle(theme.textSecondary)
 
-                        Button(action: {
-                            store.resetAllData()
-                        }) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.counterclockwise")
-                                Text("Reset Data & Rerun Onboarding")
-                            }
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(ThemeTokens.roseAccent)
+                    HStack(spacing: 12) {
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([AppStore.storageDirectory])
+                        } label: {
+                            Label("Show in Finder", systemImage: "folder")
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .tactile3DCard()
+                        .buttonStyle(.bordered)
+
+                        Button(role: .destructive) {
+                            isConfirmingReset = true
+                        } label: {
+                            Label("Reset Data & Rerun Onboarding", systemImage: "arrow.counterclockwise")
+                        }
+                        .buttonStyle(.bordered)
                     }
                 }
                 .padding(20)
                 .tactile3DCard()
             }
             .padding(28)
+        }
+        .confirmationDialog(
+            "Reset all Firred data?",
+            isPresented: $isConfirmingReset,
+            titleVisibility: .visible
+        ) {
+            Button("Reset Everything", role: .destructive) {
+                store.resetAllData()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Accounts, withdrawals and imported statements on this Mac will be deleted.")
         }
     }
 }

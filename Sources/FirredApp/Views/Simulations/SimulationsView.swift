@@ -13,13 +13,15 @@ public struct SimulationsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Monte Carlo Stress Tests (55 Years)")
+                    Text("Monte Carlo Stress Tests")
                         .font(.system(size: 22, weight: .black))
                         .foregroundStyle(theme.textPrimary)
                     Text("10,000 sequence-of-returns simulations with historical crisis replays")
                         .font(.caption)
                         .foregroundStyle(theme.textSecondary)
                 }
+
+                PreviewNotice("Preview only. The simulation engine isn't built yet, so the figures below are illustrative and not based on your portfolio.")
 
                 VStack(alignment: .leading, spacing: 14) {
                     Text("PERCENTILE OUTCOMES OVER 55 YEARS")

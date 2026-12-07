@@ -54,6 +54,8 @@ public struct GemmaCopilotDrawerView: View {
             // Body Insights
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    PreviewNotice("Sample insights. The copilot isn't connected to your data yet, so these suggestions are placeholders.")
+
                     // Decumulation Strategy Card
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 6) {

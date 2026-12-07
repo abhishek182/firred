@@ -34,7 +34,8 @@ public final class AppStore {
     private let formatter = CurrencyFormatter.shared
 
     // MARK: - Local Persistence URLs
-    private static var storageDirectory: URL {
+    /// Folder holding the JSON data files (shown in Settings).
+    public static var storageDirectory: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("Firred", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -358,11 +359,6 @@ public final class AppStore {
                 .map { $0.accountId }
         )
         return savingsAccounts.contains { !importedAccountIdsThisMonth.contains($0.id) }
-    }
-
-    /// Alias for current withdrawal rate percentage.
-    public var currentSWR: Double {
-        currentWithdrawalRate
     }
 
     /// Annualized spending in Indian Rupees (INR).
