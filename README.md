@@ -33,7 +33,9 @@ Standard personal finance tools (Mint, Monarch, YNAB, Empower) fail early retire
 
 ## 📖 Documentation
 
-- **[System Architecture & Design Document](docs/DESIGN_DOC.md)**: Comprehensive architectural blueprint, financial formulas, country instrument schemas, UI wireframes, and Gemma AI integration details.
+- **[Architecture](docs/ARCHITECTURE.md)**: targets, data model, app state, screens, import pipeline, on-device AI.
+- **[Financial Engine](docs/FINANCIAL_ENGINE.md)**: metric formulas, guardrails, liquidity tiers, instruments.
+- **[Roadmap](docs/ROADMAP.md)**: what works today and what is missing.
 
 ---
 

@@ -1,0 +1,81 @@
+# Firred Roadmap
+
+What exists, what is missing, and a suggested order. Status reflects `main` as of December 2026.
+
+## Done
+
+- **Core engine**: models, `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `CurrencyConverter`, with unit tests.
+- **Onboarding**: three-step wizard with deterministic parsers, confidence thresholds and review table.
+- **Statement parsers**: CAMS CAS PDF, INDmoney PDF/CSV, Zerodha, Schwab, Merrill, XLSX, generic CSV.
+- **Cockpit**: live net worth, CWR gauge, cash cushion, annual spend, allocation, recent withdrawals.
+- **Accounts**: add, edit, delete with manual balances; real estate as an asset class.
+- **Withdrawal ledger**: add, edit, delete.
+- **Guardrails**: live status with editable bands, rule toggles and percentages.
+- **Theme**: light, dark and system, synced to `NSApp.appearance`.
+
+## Gaps
+
+Ordered roughly by how much they affect the numbers the user sees.
+
+### 1. Correctness of existing metrics
+
+- YTD burn sums all withdrawals ever logged; filter to the current calendar year.
+- YTD burn re-converts at today's FX instead of using the stored `amountInBaseCurrency`.
+- Base currencies other than INR fall back to the USD total in `totalNetWorthInBaseCurrency`.
+- CWR is planned spend over liquid assets; decide whether to also show actual trailing-12-month withdrawals.
+- `Account.isLiquidForFIRE` is ignored by the metrics; either use it or remove it.
+
+### 2. Persistence
+
+Today: plain JSON files plus `UserDefaults`. `FirredModelContainer` has an empty SwiftData schema and is never created.
+
+- Pick the store: SwiftData `@Model` types, or keep Codable value types and encrypt the JSON. The value-type models are used everywhere, so a SwiftData move needs a mapping layer.
+- Encrypt at rest (Keychain-held key, CryptoKit).
+- Make Settings honest: real storage path, a working export and import.
+- Schema versioning for the JSON or SwiftData store.
+
+### 3. Prices and FX
+
+- `refreshQuotes()` is a stub. Wire `AMFIQuoteService` to fetch AMFI's NAV file and update Indian MF holdings by scheme code.
+- Add sources for US tickers and FX rates, with a local cache and `lastPriceUpdate` per holding.
+- Replace hardcoded FX defaults with cached rates and show their date.
+- Only public market data goes out; no portfolio data in requests.
+
+### 4. Ongoing imports
+
+- Statement import exists only inside onboarding. Add an "Import statement" action that merges into existing accounts (match by institution and account, update holdings, flag removals).
+- Bank statement and spending import is in progress on `feature/savings-cashflow-statement-parser`.
+
+### 5. Guardrail actions
+
+- Apply the capital preservation cut and prosperity raise to the spending baseline, with history.
+- Compute prior-year portfolio return from snapshots so the inflation-skip rule triggers on data, not a toggle.
+- Annual inflation adjustment of the baseline using `homeCountryInflationPercent`.
+- Requires periodic net worth snapshots, which do not exist yet.
+
+### 6. Simulations
+
+`SimulationsView` is a static mockup.
+
+- Monte Carlo engine in FirredCore: configurable return and inflation assumptions per asset class and jurisdiction, guardrail-aware spending, horizon from profile; report success rate and percentile paths. Deterministic seed for tests.
+- Historical replays (1929, 1973, 2000, 2008, plus Indian market episodes) need bundled return series.
+- Run off the main actor; show progress.
+
+### 7. On-device Gemma
+
+- Link `MLXLLM` and `MLXLMCommon` to `FirredApp` in `Package.swift` so the MLX path compiles. (Done on the WIP branch, not on `main`.)
+- Verify extraction quality on real statements and keep the "never invent numbers" check: AI values must match source text or statement totals.
+- Copilot: wire `GemmaContextBuilder.buildDecumulationPrompt` to the drawer with streaming output; remove the canned text.
+- Model download and status UI in Settings instead of the shell script.
+
+### 8. Tax and cross-border modelling
+
+Not started: LTCG/STCG and TDS for India, US dividend withholding under DTAA, pre-59½ penalties and exceptions (Rule of 55, 72(t), Roth ladder), after-tax withdrawal planning, differential inflation and FX drift.
+
+### 9. Fixed income
+
+`FixedIncomeEntry` has types, default rates and tiers but no UI or accrual. Add entry and edit, interest accrual, maturity dates, and lock-in tracking (PPF partial withdrawal window, NPS Tier 1 until 60).
+
+## Platform
+
+macOS 14+ only. iOS and cross-device sync are out of scope until persistence and encryption are settled; any sync must stay end-to-end encrypted with no Firred server.
