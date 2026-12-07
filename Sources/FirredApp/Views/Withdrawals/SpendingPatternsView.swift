@@ -3,7 +3,6 @@ import Charts
 import FirredCore
 
 public struct SpendingPatternsView: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(AppStore.self) private var store
 
     public init() {}
@@ -87,7 +86,6 @@ public struct SpendingPatternsView: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
         let baselineBudget = NSDecimalNumber(decimal: store.monthlyBaselineSpendingBase).doubleValue
         let safeCap = NSDecimalNumber(decimal: store.monthlySafeLimitBase).doubleValue
 
@@ -97,11 +95,11 @@ public struct SpendingPatternsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Monthly Spend vs. Safe Budget")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(theme.textPrimary)
+                            .font(.headline)
+                            .foregroundStyle(Color.primary)
                         Text("Compares actual monthly outflows against your baseline budget and SWR monthly cap")
                             .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                     }
                     Spacer()
                 }
@@ -109,9 +107,9 @@ public struct SpendingPatternsView: View {
                 if monthlyPoints.isEmpty {
                     Text("Upload savings bank statements or log withdrawals to visualize monthly spend trends.")
                         .font(.caption)
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                         .frame(maxWidth: .infinity, minHeight: 160)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                 } else {
                     Chart {
                         ForEach(monthlyPoints) { pt in
@@ -119,29 +117,29 @@ public struct SpendingPatternsView: View {
                                 x: .value("Month", pt.monthLabel),
                                 y: .value("Spend", pt.amount)
                             )
-                            .foregroundStyle(pt.amount > safeCap && safeCap > 0 ? ThemeTokens.roseAccent : Color.accentColor)
+                            .foregroundStyle(pt.amount > safeCap && safeCap > 0 ? StatusTone.negative.color : Color.accentColor)
                             .cornerRadius(6)
                         }
 
                         if baselineBudget > 0 {
                             RuleMark(y: .value("Baseline Budget", baselineBudget))
                                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                                .foregroundStyle(ThemeTokens.amberAccent)
+                                .foregroundStyle(StatusTone.caution.color)
                                 .annotation(position: .top, alignment: .trailing) {
                                     Text("Baseline")
                                         .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(ThemeTokens.amberAccent)
+                                        .foregroundStyle(StatusTone.caution.color)
                                 }
                         }
 
                         if safeCap > 0 {
                             RuleMark(y: .value("Safe SWR Cap", safeCap))
                                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                                .foregroundStyle(ThemeTokens.emeraldAccent)
+                                .foregroundStyle(StatusTone.positive.color)
                                 .annotation(position: .top, alignment: .leading) {
                                     Text("SWR Cap")
                                         .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(ThemeTokens.emeraldAccent)
+                                        .foregroundStyle(StatusTone.positive.color)
                                 }
                         }
                     }
@@ -149,19 +147,19 @@ public struct SpendingPatternsView: View {
                 }
             }
             .padding(20)
-            .tactile3DCard()
+            .firredCard(padding: 0)
 
             // 2. Category Breakdown & Channel Mix
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Spending by Category")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
 
                     if categoryPoints.isEmpty {
                         Text("Import a bank statement to see category patterns (CC Bills, UPI, Utilities, Dining).")
                             .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                             .frame(maxWidth: .infinity, minHeight: 160)
                     } else {
                         Chart(categoryPoints) { pt in
@@ -178,31 +176,31 @@ public struct SpendingPatternsView: View {
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
-                .tactile3DCard()
+                .firredCard(padding: 0)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Payment Channels & Top Merchants")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
 
                     if channelPoints.isEmpty {
                         Text("Channel breakdown (UPI vs. CC Bills vs. NEFT) will appear after statement import.")
                             .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                             .frame(maxWidth: .infinity, minHeight: 160)
                     } else {
                         ForEach(channelPoints) { ch in
                             HStack {
                                 Text(ch.channel)
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(theme.textPrimary)
+                                    .foregroundStyle(Color.primary)
                                 Text("(\(ch.count))")
                                     .font(.caption2)
-                                    .foregroundStyle(theme.textSecondary)
+                                    .foregroundStyle(Color.secondary)
                                 Spacer()
                                 Text(store.formatCompactMoney(Decimal(ch.amount)))
                                     .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(theme.textPrimary)
+                                    .foregroundStyle(Color.primary)
                             }
                         }
 
@@ -210,17 +208,17 @@ public struct SpendingPatternsView: View {
                             Divider().padding(.vertical, 4)
                             Text("Top Counterparties")
                                 .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(theme.textSecondary)
+                                .foregroundStyle(Color.secondary)
                             ForEach(topMerchants, id: \.name) { item in
                                 HStack {
                                     Text(item.name)
                                         .font(.caption)
-                                        .foregroundStyle(theme.textPrimary)
+                                        .foregroundStyle(Color.primary)
                                         .lineLimit(1)
                                     Spacer()
                                     Text(store.formatCompactMoney(item.total))
                                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                        .foregroundStyle(theme.textSecondary)
+                                        .foregroundStyle(Color.secondary)
                                 }
                             }
                         }
@@ -228,7 +226,7 @@ public struct SpendingPatternsView: View {
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
-                .tactile3DCard()
+                .firredCard(padding: 0)
             }
         }
     }

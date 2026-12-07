@@ -2,158 +2,64 @@ import SwiftUI
 import FirredCore
 
 public struct WithdrawalsView: View {
-    @Environment(\.colorScheme) var colorScheme
     @Environment(AppStore.self) private var store
 
     @State private var isPresentingAddSheet = false
     @State private var isPresentingImportSheet = false
     @State private var importPreselectedAccountId: UUID? = nil
     @State private var editingRecord: WithdrawalRecord? = nil
-    @State private var selectedSection: WithdrawalsSection = .ledger
+    @State private var recordToDelete: WithdrawalRecord? = nil
+    @State private var selectedSection: WithdrawalsSection = .withdrawals
 
     private enum WithdrawalsSection: String, CaseIterable, Identifiable {
-        case ledger = "Ledger & Check-In"
-        case patterns = "Spending Patterns"
+        case withdrawals = "Withdrawals"
+        case patterns = "Patterns"
         var id: String { rawValue }
     }
 
     public init() {}
 
-    private let dateFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateStyle = .medium
-        df.timeStyle = .none
-        return df
-    }()
-
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Withdrawal Ledger")
-                            .font(.system(size: 22, weight: .black))
-                            .foregroundStyle(theme.textPrimary)
-                        Text("Track every decumulation draw by source account and tax wrapper")
-                            .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
-                    }
+            VStack(alignment: .leading, spacing: FirredSpacing.l) {
+                tiles
 
-                    Spacer()
-
-                    Picker("", selection: $selectedSection) {
-                        ForEach(WithdrawalsSection.allCases) { sec in
-                            Text(sec.rawValue).tag(sec)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 260)
-
-                    Button(action: {
-                        importPreselectedAccountId = nil
-                        isPresentingImportSheet = true
-                    }) {
-                        Label("Upload Bank Statement", systemImage: "doc.text.viewfinder")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(Color.accentColor)
-                            .cornerRadius(8)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button(action: { isPresentingAddSheet = true }) {
-                        Label("Log Withdrawal", systemImage: "plus.circle")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(theme.textPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .insetPanel()
-                    }
-                    .buttonStyle(.plain)
+                if !store.savingsAccounts.isEmpty {
+                    monthlyCheckInCard
                 }
 
-                // Actual CWR & Monthly Budget Pace Strip
-                HStack(spacing: 14) {
-                    metricTile(
-                        title: "Actual CWR (vs \(store.formatPercent(store.profile.targetSWRPercent)) SWR)",
-                        value: store.formatPercent(store.currentWithdrawalRate),
-                        subtitle: "Annualized spend: \(store.formatCompactMoney(store.annualizedActualSpendBase))",
-                        accent: store.currentWithdrawalRate <= store.profile.targetSWRPercent ? ThemeTokens.emeraldAccent : ThemeTokens.amberAccent
-                    )
-                    metricTile(
-                        title: "This Month Spend",
-                        value: store.formatCompactMoney(store.currentMonthSpendBase),
-                        subtitle: "Monthly budget: \(store.formatCompactMoney(store.monthlyBaselineSpendingBase))",
-                        accent: store.currentMonthSpendBase <= store.monthlyBaselineSpendingBase || store.monthlyBaselineSpendingBase == 0 ? ThemeTokens.emeraldAccent : ThemeTokens.roseAccent
-                    )
-                    metricTile(
-                        title: "YTD Burn vs Safe Cap",
-                        value: store.formatCompactMoney(store.ytdBurnBase),
-                        subtitle: "Safe annual cap: \(store.formatCompactMoney(store.safeSpendingLimitBase))",
-                        accent: theme.textPrimary
-                    )
+                Picker("Show", selection: $selectedSection) {
+                    ForEach(WithdrawalsSection.allCases) { Text($0.rawValue).tag($0) }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
 
                 if selectedSection == .patterns {
                     SpendingPatternsView()
                 } else {
-                    if !store.savingsAccounts.isEmpty {
-                        monthlyCheckInCard(theme: theme)
-                    }
-
-                    if store.withdrawals.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "arrow.up.right.circle")
-                            .font(.system(size: 32))
-                            .foregroundStyle(theme.textSecondary)
-                        Text("No withdrawals logged yet")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(theme.textPrimary)
-                        Text("Only withdrawals you log through Firred will appear here and persist locally.")
-                            .font(.caption)
-                            .foregroundStyle(theme.textSecondary)
-                            .multilineTextAlignment(.center)
-                        Button(action: { isPresentingAddSheet = true }) {
-                            Text("Log First Withdrawal")
-                                .font(.system(size: 12, weight: .bold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .insetPanel()
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 4)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(40)
-                    .tactile3DCard()
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(store.withdrawals) { record in
-                            // Portfolio withdrawals are derived from imported statements on every import; not hand-edited.
-                            let isDerived = record.sourceKind == .portfolioWithdrawal
-                            WithdrawalRow(
-                                date: dateFormatter.string(from: record.date),
-                                account: record.sourceAccountName,
-                                category: record.category.isEmpty ? record.expenseType.rawValue : record.category,
-                                notes: record.notes,
-                                amount: "-\(store.formatMoney(record.amountNative, in: record.currency))",
-                                onEdit: isDerived ? nil : {
-                                    editingRecord = record
-                                },
-                                onDelete: isDerived ? nil : {
-                                    store.deleteWithdrawal(id: record.id)
-                                }
-                            )
-                        }
-                    }
-                }
+                    withdrawalList
                 }
             }
-            .padding(28)
+            .firredPage()
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    importPreselectedAccountId = nil
+                    isPresentingImportSheet = true
+                } label: {
+                    Label("Import Bank Statement", systemImage: "square.and.arrow.down")
+                }
+                .help("Import a bank statement to update balances and spending")
+
+                Button {
+                    isPresentingAddSheet = true
+                } label: {
+                    Label("Log Withdrawal", systemImage: "plus")
+                }
+                .help("Log money you took out of your investments")
+            }
         }
         .sheet(isPresented: $isPresentingAddSheet) {
             WithdrawalEditorSheet(record: nil)
@@ -164,29 +70,65 @@ public struct WithdrawalsView: View {
         .sheet(item: $editingRecord) { record in
             WithdrawalEditorSheet(record: record)
         }
-    }
-
-    @ViewBuilder
-    private func metricTile(title: String, value: String, subtitle: String, accent: Color) -> some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(theme.textSecondary)
-            Text(value)
-                .font(.system(size: 20, weight: .black, design: .monospaced))
-                .foregroundStyle(accent)
-            Text(subtitle)
-                .font(.caption2)
-                .foregroundStyle(theme.textSecondary)
+        .alert(
+            "Delete Withdrawal?",
+            isPresented: Binding(
+                get: { recordToDelete != nil },
+                set: { if !$0 { recordToDelete = nil } }
+            ),
+            presenting: recordToDelete
+        ) { record in
+            Button("Delete", role: .destructive) {
+                store.deleteWithdrawal(id: record.id)
+                recordToDelete = nil
+            }
+            Button("Cancel", role: .cancel) { recordToDelete = nil }
+        } message: { record in
+            Text("This removes the \(store.formatMoney(record.amountNative, in: record.currency)) withdrawal on \(record.date.formatted(date: .abbreviated, time: .omitted)).")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .tactile3DCard()
     }
 
-    @ViewBuilder
-    private func monthlyCheckInCard(theme: TactileTheme) -> some View {
+    // MARK: - Tiles
+
+    private var tiles: some View {
+        let ytd = store.ytdBurnBase
+        let cap = store.safeSpendingLimitBase
+        let ytdFraction: Double = cap > 0 ? NSDecimalNumber(decimal: ytd / cap).doubleValue : 0
+        let month = store.currentMonthSpendBase
+        let monthBudget = store.monthlyBaselineSpendingBase
+        let monthFraction: Double = monthBudget > 0 ? NSDecimalNumber(decimal: month / monthBudget).doubleValue : 0
+
+        return LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 220), spacing: FirredSpacing.l, alignment: .top)],
+            alignment: .leading,
+            spacing: FirredSpacing.l
+        ) {
+            StatTile(
+                "Spent this year",
+                value: store.formatMoney(ytd),
+                caption: "of \(store.formatMoney(cap)) safe for the year",
+                progress: ytdFraction,
+                progressTone: ytdFraction > 1 ? .negative : .accent
+            )
+            StatTile(
+                "This month",
+                value: store.formatMoney(month),
+                caption: monthBudget > 0 ? "of \(store.formatMoney(monthBudget)) monthly budget" : "No monthly budget set",
+                progress: monthBudget > 0 ? monthFraction : nil,
+                progressTone: monthFraction > 1 ? .negative : .accent
+            )
+            StatTile(
+                "Withdrawal rate",
+                value: store.formatPercent(store.currentWithdrawalRate, decimals: 1),
+                caption: "\(store.formatMoney(store.annualizedActualSpendBase)) a year at this pace · target \(store.formatPercent(store.profile.targetSWRPercent, decimals: 1))",
+                help: "Your yearly spending as a share of your investable money. Lower is safer."
+            )
+        }
+    }
+
+    // MARK: - Monthly check-in
+
+    private var monthlyCheckInCard: some View {
         let cal = Calendar.current
         let nowComps = cal.dateComponents([.year, .month], from: Date())
         let importedIds = Set(
@@ -195,47 +137,71 @@ public struct WithdrawalsView: View {
                 .map { $0.accountId }
         )
 
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Monthly Savings Check-In (\(Date().formatted(.dateTime.month(.wide).year())))", systemImage: "calendar.badge.checkmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(theme.textPrimary)
-                Spacer()
-                Text("\(importedIds.count)/\(store.savingsAccounts.count) statements uploaded")
-                    .font(.caption)
-                    .foregroundStyle(theme.textSecondary)
-            }
+        return VStack(alignment: .leading, spacing: FirredSpacing.m) {
+            SectionHeader(
+                "\(Date().formatted(.dateTime.month(.wide))) statements",
+                subtitle: "\(importedIds.count) of \(store.savingsAccounts.count) imported"
+            )
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
-                ForEach(store.savingsAccounts) { acc in
-                    let isDone = importedIds.contains(acc.id)
-                    HStack(spacing: 8) {
-                        Image(systemName: isDone ? "checkmark.circle.fill" : "circle.dashed")
-                            .foregroundStyle(isDone ? ThemeTokens.emeraldAccent : ThemeTokens.amberAccent)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(acc.name)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(theme.textPrimary)
-                                .lineLimit(1)
-                            Text(store.formatCompactMoney(acc.totalBalanceNative, in: acc.nativeCurrency))
-                                .font(.system(size: 10, design: .monospaced))
-                                .foregroundStyle(theme.textSecondary)
-                        }
-                        Spacer()
-                        Button(isDone ? "Re-upload" : "Upload") {
-                            importPreselectedAccountId = acc.id
-                            isPresentingImportSheet = true
-                        }
-                        .font(.system(size: 11, weight: .bold))
-                        .buttonStyle(.bordered)
+            ForEach(Array(store.savingsAccounts.enumerated()), id: \.element.id) { index, acc in
+                let isDone = importedIds.contains(acc.id)
+                if index > 0 { Divider() }
+                HStack(spacing: FirredSpacing.m) {
+                    Image(systemName: isDone ? "checkmark.circle.fill" : "circle.dashed")
+                        .foregroundStyle(isDone ? StatusTone.positive.color : Color.secondary)
+                        .accessibilityLabel(isDone ? "Imported" : "Not imported yet")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(acc.name).lineLimit(1)
+                        Text(store.formatMoney(acc.totalBalanceNative, in: acc.nativeCurrency))
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
-                    .padding(10)
-                    .insetPanel()
+                    Spacer()
+                    Button(isDone ? "Import Again" : "Import") {
+                        importPreselectedAccountId = acc.id
+                        isPresentingImportSheet = true
+                    }
                 }
             }
         }
-        .padding(16)
-        .tactile3DCard()
+        .firredCard()
+    }
+
+    // MARK: - Withdrawals
+
+    @ViewBuilder
+    private var withdrawalList: some View {
+        if store.withdrawals.isEmpty {
+            ContentUnavailableView {
+                Label("No withdrawals yet", systemImage: "arrow.up.right.circle")
+            } description: {
+                Text("Log money you take out of your investments, or import a bank statement to find transfers automatically.")
+            } actions: {
+                Button("Log Withdrawal") { isPresentingAddSheet = true }
+                    .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity)
+            .firredCard()
+        } else {
+            VStack(spacing: 0) {
+                ForEach(Array(store.withdrawals.enumerated()), id: \.element.id) { index, record in
+                    // Portfolio withdrawals are derived from imported statements on every import; not hand-edited.
+                    let isDerived = record.sourceKind == .portfolioWithdrawal
+                    if index > 0 { Divider().padding(.leading, FirredSpacing.l) }
+                    WithdrawalRow(
+                        date: record.date.formatted(date: .abbreviated, time: .omitted),
+                        account: record.sourceAccountName,
+                        category: record.category.isEmpty ? record.expenseType.rawValue : record.category,
+                        notes: record.notes,
+                        amount: store.formatMoney(record.amountNative, in: record.currency),
+                        onEdit: isDerived ? nil : { editingRecord = record },
+                        onDelete: isDerived ? nil : { recordToDelete = record }
+                    )
+                }
+            }
+            .firredCard(padding: 0)
+        }
     }
 }
 
@@ -247,7 +213,6 @@ public struct WithdrawalRow: View {
     public let amount: String
     public let onEdit: (() -> Void)?
     public let onDelete: (() -> Void)?
-    @Environment(\.colorScheme) var colorScheme
 
     public init(
         date: String,
@@ -268,70 +233,56 @@ public struct WithdrawalRow: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
+        HStack(spacing: FirredSpacing.m) {
+            Text(date)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 96, alignment: .leading)
 
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(account)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(theme.textPrimary)
-                HStack(spacing: 6) {
-                    Text(date)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(theme.textSecondary)
-                    if !notes.isEmpty {
-                        Text("• \(notes)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(theme.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(category).font(.body.weight(.medium))
+                Text(notes.isEmpty ? "From \(account)" : "From \(account) · \(notes)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
-            Spacer()
-
-            Text(category)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .insetPanel()
+            Spacer(minLength: FirredSpacing.m)
 
             Text(amount)
-                .font(.system(size: 14, weight: .black, design: .monospaced))
-                .foregroundStyle(Color.red)
-                .frame(width: 130, alignment: .trailing)
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 110, alignment: .trailing)
 
             if onEdit != nil || onDelete != nil {
-                HStack(spacing: 6) {
-                    if let onEdit {
-                        Button(action: onEdit) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(theme.textSecondary)
-                                .padding(6)
-                                .insetPanel()
-                        }
-                        .buttonStyle(.plain)
-                        .help("Edit withdrawal")
-                    }
-
+                Menu {
+                    if let onEdit { Button("Edit…", action: onEdit) }
                     if let onDelete {
-                        Button(action: onDelete) {
-                            Image(systemName: "trash")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(ThemeTokens.roseAccent)
-                                .padding(6)
-                                .insetPanel()
-                        }
-                        .buttonStyle(.plain)
-                        .help("Delete withdrawal")
+                        Divider()
+                        Button("Delete…", role: .destructive, action: onDelete)
                     }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Actions for \(category) on \(date)")
+            } else {
+                Image(systemName: "lock")
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 22)
+                    .help("Found in an imported statement. Re-import the statement to change it.")
             }
         }
-        .padding(16)
-        .tactile3DCard()
+        .padding(.horizontal, FirredSpacing.l)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { onEdit?() }
+        .contextMenu {
+            if let onEdit { Button("Edit…", action: onEdit) }
+            if let onDelete { Button("Delete…", role: .destructive, action: onDelete) }
+        }
     }
 }
 
