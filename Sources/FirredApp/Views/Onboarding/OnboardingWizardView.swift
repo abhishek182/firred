@@ -4,30 +4,28 @@ import FirredCore
 /// Non-dismissable 880 × 640 sheet presenting the three-step onboarding wizard.
 public struct OnboardingWizardView: View {
     @Environment(AppStore.self) private var appStore
-    @Environment(\.colorScheme) var colorScheme
     @State private var onboardingStore = OnboardingStore()
 
     public init() {}
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(spacing: 0) {
             // Logo Header
             HStack(spacing: 8) {
                 Text("F")
-                    .font(.system(size: 14, weight: .black))
+                    .font(.system(size: 14, weight: .bold))
                     .frame(width: 28, height: 28)
-                    .background(Color.amber)
+                    .background(Color.accentColor)
                     .foregroundStyle(.black)
                     .cornerRadius(8)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Firred")
-                        .font(.system(size: 16, weight: .black))
-                        .foregroundStyle(theme.textPrimary)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.primary)
                     Text("Private Decumulation Intelligence")
                         .font(.system(size: 10))
-                        .foregroundStyle(theme.textSecondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 Spacer()
                 // Air-gapped badge
@@ -37,10 +35,10 @@ public struct OnboardingWizardView: View {
                     Text("100% Local · Zero Telemetry")
                         .font(.system(size: 9, weight: .bold))
                 }
-                .foregroundStyle(Color.emerald)
+                .foregroundStyle(StatusTone.positive.color)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color.emerald.opacity(0.1))
+                .background(StatusTone.positive.color.opacity(0.1))
                 .cornerRadius(6)
             }
             .padding(.horizontal, 28)
@@ -85,10 +83,10 @@ public struct OnboardingWizardView: View {
                             Text("Back")
                         }
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(theme.textPrimary)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .insetPanel()
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -102,7 +100,7 @@ public struct OnboardingWizardView: View {
                     }) {
                         Text("Skip for now")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(theme.textSecondary)
+                            .foregroundStyle(Color.secondary)
                     }
                     .buttonStyle(.plain)
                     .padding(.trailing, 12)
@@ -132,13 +130,7 @@ public struct OnboardingWizardView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(
-                            LinearGradient(
-                                colors: onboardingStore.hasUnextractedFiles
-                                    ? [Color.amber, Color(hex: "f97316")]
-                                    : [Color.emerald, Color(hex: "059669")],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
+                            Color.accentColor
                         )
                         .cornerRadius(8)
                     }
@@ -157,7 +149,7 @@ public struct OnboardingWizardView: View {
                         .padding(.vertical, 8)
                         .background(
                             onboardingStore.canProceed()
-                                ? Color.amber
+                                ? Color.accentColor
                                 : Color.secondary.opacity(0.3)
                         )
                         .cornerRadius(8)
@@ -169,7 +161,7 @@ public struct OnboardingWizardView: View {
             .padding(.horizontal, 28)
             .padding(.vertical, 14)
         }
-        .background(theme.windowBackground)
+        .background(Color(nsColor: .windowBackgroundColor))
         .frame(width: 880, height: 640)
     }
 }

@@ -4,14 +4,12 @@ import FirredCore
 /// Header displaying progress indicator steps and current step title/subtitle.
 public struct StepHeaderView: View {
     public let currentStep: OnboardingStep
-    @Environment(\.colorScheme) var colorScheme
 
     public init(currentStep: OnboardingStep) {
         self.currentStep = currentStep
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(spacing: 12) {
             // Step Pill Indicator
@@ -29,18 +27,18 @@ public struct StepHeaderView: View {
                             } else {
                                 Text("\(step.rawValue)")
                                     .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(step == currentStep ? .white : theme.textSecondary)
+                                    .foregroundStyle(step == currentStep ? .white : Color.secondary)
                             }
                         }
 
                         Text(step.title)
                             .font(.system(size: 11, weight: step == currentStep ? .bold : .medium))
-                            .foregroundStyle(step == currentStep ? theme.textPrimary : theme.textSecondary)
+                            .foregroundStyle(step == currentStep ? Color.primary : Color.secondary)
                     }
 
                     if step.rawValue < OnboardingStep.allCases.count {
                         Rectangle()
-                            .fill(step.rawValue < currentStep.rawValue ? Color.amber : theme.cardBorder)
+                            .fill(step.rawValue < currentStep.rawValue ? Color.accentColor : Color(nsColor: .separatorColor))
                             .frame(height: 2)
                             .frame(maxWidth: 40)
                     }
@@ -49,11 +47,11 @@ public struct StepHeaderView: View {
 
             VStack(spacing: 4) {
                 Text(currentStep.title)
-                    .font(.system(size: 20, weight: .black))
-                    .foregroundStyle(theme.textPrimary)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color.primary)
                 Text(currentStep.subtitle)
                     .font(.system(size: 12))
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .frame(maxWidth: .infinity)
@@ -62,9 +60,9 @@ public struct StepHeaderView: View {
 
     private func circleColor(for step: OnboardingStep) -> Color {
         if step.rawValue < currentStep.rawValue {
-            return Color.emerald
+            return StatusTone.positive.color
         } else if step == currentStep {
-            return Color.amber
+            return Color.accentColor
         } else {
             return Color.secondary.opacity(0.2)
         }

@@ -5,7 +5,6 @@ import FirredCore
 public struct ExtractionProgressView: View {
     public let progress: Double
     public let statusText: String
-    @Environment(\.colorScheme) var colorScheme
 
     public init(progress: Double, statusText: String) {
         self.progress = progress
@@ -13,23 +12,18 @@ public struct ExtractionProgressView: View {
     }
 
     public var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         VStack(spacing: 16) {
             // Animated icon
             ZStack {
                 Circle()
-                    .stroke(theme.cardBorder, lineWidth: 3)
+                    .stroke(Color(nsColor: .separatorColor), lineWidth: 3)
                     .frame(width: 56, height: 56)
 
                 Circle()
                     .trim(from: 0, to: progress)
                     .stroke(
-                        LinearGradient(
-                            colors: [Color.amber, Color.emerald],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
+                        Color.accentColor,
                         style: StrokeStyle(lineWidth: 3, lineCap: .round)
                     )
                     .frame(width: 56, height: 56)
@@ -38,20 +32,20 @@ public struct ExtractionProgressView: View {
 
                 Image(systemName: progress < 1.0 ? "doc.text.magnifyingglass" : "checkmark.circle.fill")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(progress < 1.0 ? Color.amber : Color.emerald)
+                    .foregroundStyle(progress < 1.0 ? Color.accentColor : StatusTone.positive.color)
             }
 
             // Progress percentage
             Text("\(Int(progress * 100))%")
-                .font(.system(size: 24, weight: .black, design: .monospaced))
-                .foregroundStyle(theme.textPrimary)
+                .font(.system(size: 24, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color.primary)
                 .contentTransition(.numericText())
                 .animation(.easeInOut, value: Int(progress * 100))
 
             // Status text
             Text(statusText)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(theme.textSecondary)
+                .foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)
 
             // Pipeline stage indicator
@@ -63,7 +57,7 @@ public struct ExtractionProgressView: View {
                 )
                 Image(systemName: "arrow.right")
                     .font(.system(size: 9))
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
 
                 PipelineStageView(
                     label: "Gemma AI",
@@ -72,7 +66,7 @@ public struct ExtractionProgressView: View {
                 )
                 Image(systemName: "arrow.right")
                     .font(.system(size: 9))
-                    .foregroundStyle(theme.textSecondary)
+                    .foregroundStyle(Color.secondary)
 
                 PipelineStageView(
                     label: "Classify",
@@ -90,19 +84,17 @@ struct PipelineStageView: View {
     let label: String
     let isActive: Bool
     let isComplete: Bool
-    @Environment(\.colorScheme) var colorScheme
 
     var body: some View {
-        let theme = TactileTheme(colorScheme: colorScheme)
 
         HStack(spacing: 4) {
             Circle()
-                .fill(isComplete ? Color.emerald : (isActive ? Color.amber : theme.cardBorder))
+                .fill(isComplete ? StatusTone.positive.color : (isActive ? Color.accentColor : Color(nsColor: .separatorColor)))
                 .frame(width: 6, height: 6)
 
             Text(label)
                 .font(.system(size: 10, weight: isActive || isComplete ? .bold : .medium))
-                .foregroundStyle(isComplete ? Color.emerald : (isActive ? Color.amber : theme.textSecondary))
+                .foregroundStyle(isComplete ? StatusTone.positive.color : (isActive ? Color.accentColor : Color.secondary))
         }
     }
 }
