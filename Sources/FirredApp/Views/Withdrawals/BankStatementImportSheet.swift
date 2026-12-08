@@ -67,235 +67,265 @@ public struct BankStatementImportSheet: View {
             .reduce(Decimal.zero) { $0 + $1.amountNative }
     }
 
+    private var currency: CurrencyCode {
+        selectedAccount?.nativeCurrency ?? store.baseCurrency
+    }
+
     public var body: some View {
-
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Import Savings Bank Statement")
-                        .font(.system(size: 18, weight: .black))
-                        .foregroundStyle(Color.primary)
-                    Text("On-device Gemma parses encrypted PDFs/CSVs, filters self-transfers, and updates balances")
-                        .font(.caption)
-                        .foregroundStyle(Color.secondary)
-                }
-                Spacer()
-                Button("Close") { dismiss() }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.secondary)
+        VStack(alignment: .leading, spacing: FirredSpacing.l) {
+            VStack(alignment: .leading, spacing: FirredSpacing.xs) {
+                Text("Import Bank Statement")
+                    .font(.title3.weight(.bold))
+                Text("Gemma reads the statement on this Mac, sets self-transfers aside, and updates the balance.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Account & File Selection Bar
-            HStack(spacing: 12) {
-                Picker("Savings Account", selection: $selectedAccountId) {
-                    ForEach(candidateAccounts) { account in
-                        Text("\(account.name) (\(account.nativeCurrency.rawValue))")
-                            .tag(Optional(account.id))
-                    }
-                }
-                .frame(maxWidth: 280)
-
-                Button(action: pickFile) {
-                    Label(selectedFileURL?.lastPathComponent ?? "Choose PDF / CSV", systemImage: "doc.badge.plus")
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-
-                if selectedFileURL != nil && extractionResult == nil {
-                    Button(action: { Task { await parseSelectedFile() } }) {
-                        Label(isParsing ? "Parsing..." : "Parse Statement", systemImage: "sparkles")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Color.accentColor)
-                            .cornerRadius(8)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isParsing || selectedAccount == nil)
+            Form {
+                statementSection
+                if extractionResult != nil {
+                    balancesSection
                 }
             }
-
-            // Password prompt when PDF is encrypted
-            if needsPassword {
-                HStack(spacing: 10) {
-                    Image(systemName: "lock.shield.fill")
-                        .foregroundStyle(StatusTone.caution.color)
-                    SecureField("Enter PDF password (not stored)", text: $pdfPassword)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 260)
-                    Button("Unlock & Parse") {
-                        Task { await parseSelectedFile() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(pdfPassword.isEmpty || isParsing)
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
-            }
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(StatusTone.negative.color)
-            }
-
-            if isParsing {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                    Text("Extracting transactions & detecting self-transfers locally on-device...")
-                        .font(.caption)
-                        .foregroundStyle(Color.secondary)
-                }
-                .padding(.vertical, 8)
-            }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
 
             if extractionResult != nil {
-                // Balance & Summary Header
-                let currency = selectedAccount?.nativeCurrency ?? store.baseCurrency
-                HStack(spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Statement Month")
-                            .font(.caption2)
-                            .foregroundStyle(Color.secondary)
-                        DatePicker("", selection: $statementMonth, displayedComponents: .date)
-                            .labelsHidden()
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Opening Balance (\(currency.rawValue))")
-                            .font(.caption2)
-                            .foregroundStyle(Color.secondary)
-                        TextField("Opening Balance", text: $openingBalanceText)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 130)
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Closing Balance (\(currency.rawValue))")
-                            .font(.caption2)
-                            .foregroundStyle(Color.secondary)
-                        TextField("Closing Balance", text: $closingBalanceText)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 130)
-                    }
-
-                    Spacer()
-
-                    summaryPill(title: "True Spend", value: store.formatMoney(totalTrueSpendNative, in: currency), color: .red)
-                    summaryPill(title: "Excluded Transfers", value: store.formatMoney(totalExcludedNative, in: currency), color: Color.secondary)
-                    summaryPill(title: "Inflows", value: store.formatMoney(totalInflowsNative, in: currency), color: StatusTone.positive.color)
-                    summaryPill(
-                        title: "Total Outflow",
-                        value: editedResult.totalOutflowNative.map { store.formatMoney($0, in: currency) } ?? "—",
-                        color: Color.primary
-                    )
-                    .help("All money that left the account this period, from the statement summary or from rows that tie out to the balances")
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
-
-                if let gap = editedResult.reconciliationGap, !editedResult.reconciles() {
-                    Label(
-                        "Rows don't add up to the balances (off by \(store.formatMoney(abs(gap), in: currency))). Some rows were missed, so True Spend is incomplete. Total Outflow is still reliable when the statement prints its own totals.",
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                }
-
-                // Editable Transaction List
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach($editableTransactions) { $tx in
-                            HStack(spacing: 10) {
-                                Toggle("Exclude", isOn: $tx.isExcludedFromSpend)
-                                    .toggleStyle(.checkbox)
-                                    .labelsHidden()
-                                    .help("Exclude self-transfers or investments from spending/CWR")
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(tx.merchantOrCounterparty)
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(tx.isExcludedFromSpend ? Color.secondary : Color.primary)
-                                        .lineLimit(1)
-                                    Text("\(tx.date.formatted(date: .abbreviated, time: .omitted)) • \(tx.channel.displayName)")
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(Color.secondary)
-                                }
-
-                                Spacer()
-
-                                Picker("", selection: $tx.spendCategory) {
-                                    ForEach(SpendCategory.allCases) { cat in
-                                        Text(cat.displayName).tag(cat)
-                                    }
-                                }
-                                .labelsHidden()
-                                .frame(width: 170)
-                                .onChange(of: tx.spendCategory) { _, newCat in
-                                    tx.isExcludedFromSpend = (tx.direction == .credit) || newCat.isDefaultExcludedFromSpend
-                                }
-
-                                Text((tx.direction == .credit ? "+" : "-") + store.formatMoney(tx.amountNative, in: currency))
-                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(tx.direction == .credit ? StatusTone.positive.color : (tx.isExcludedFromSpend ? Color.secondary : .red))
-                                    .frame(width: 110, alignment: .trailing)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color(nsColor: .controlBackgroundColor).opacity(0.6))
-                            .cornerRadius(6)
-                        }
-                    }
-                }
-                .frame(minHeight: 240, maxHeight: 360)
-            } else if !isParsing {
-                VStack(spacing: 10) {
-                    Image(systemName: "doc.text.magnifyingglass")
-                        .font(.system(size: 32))
-                        .foregroundStyle(Color.secondary)
-                    Text("Select a savings account and drop your monthly bank statement (PDF or CSV).")
-                        .font(.callout)
-                        .foregroundStyle(Color.secondary)
-                }
-                .frame(maxWidth: .infinity, minHeight: 200)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
+                summaryRow
+                reconciliationWarning
+                transactionList
             }
 
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Save & Update Balance") {
-                    commitImport()
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(extractionResult == nil || selectedAccount == nil)
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save & Update Balance") { commitImport() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(extractionResult == nil || selectedAccount == nil)
             }
         }
-        .padding(24)
-        .frame(width: 780, height: 620)
+        .padding(FirredSpacing.xl)
+        .frame(width: extractionResult == nil ? 520 : 760)
         .onAppear {
             selectedAccountId = preselectedAccountId ?? candidateAccounts.first?.id
         }
     }
 
+    // MARK: - Sections
+
+    private var statementSection: some View {
+        Section {
+            Picker("Account", selection: $selectedAccountId) {
+                ForEach(candidateAccounts) { account in
+                    Text("\(account.name) (\(account.nativeCurrency.rawValue))")
+                        .tag(Optional(account.id))
+                }
+            }
+            .disabled(isParsing)
+
+            LabeledContent("Statement") {
+                HStack(spacing: FirredSpacing.s) {
+                    if let selectedFileURL {
+                        Label(selectedFileURL.lastPathComponent, systemImage: "doc")
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(selectedFileURL == nil ? "Choose File…" : "Change…", action: pickFile)
+                        .disabled(isParsing || selectedAccount == nil)
+                }
+            }
+
+            if needsPassword {
+                LabeledContent("PDF Password") {
+                    HStack(spacing: FirredSpacing.s) {
+                        SecureField("PDF Password", text: $pdfPassword, prompt: Text("Not stored"))
+                            .labelsHidden()
+                            .frame(maxWidth: 200)
+                            .onSubmit { Task { await parseSelectedFile() } }
+                        Button("Unlock") { Task { await parseSelectedFile() } }
+                            .disabled(pdfPassword.isEmpty || isParsing)
+                    }
+                }
+            }
+
+            if isParsing {
+                HStack(spacing: FirredSpacing.s) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Reading transactions and spotting self-transfers…")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if let errorMessage {
+                HStack(spacing: FirredSpacing.s) {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(StatusTone.negative.color)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !needsPassword && selectedFileURL != nil && !isParsing {
+                        Spacer()
+                        Button("Try Again") { Task { await parseSelectedFile() } }
+                    }
+                }
+            }
+        } footer: {
+            if extractionResult == nil && !isParsing && errorMessage == nil {
+                Text("A monthly PDF or CSV statement. It never leaves this Mac.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var balancesSection: some View {
+        Section("Statement Details") {
+            DatePicker("Month", selection: $statementMonth, displayedComponents: .date)
+            TextField("Opening Balance (\(currency.rawValue))", text: $openingBalanceText)
+                .monospacedDigit()
+            TextField("Closing Balance (\(currency.rawValue))", text: $closingBalanceText)
+                .monospacedDigit()
+        }
+    }
+
+    private var summaryRow: some View {
+        HStack(alignment: .top, spacing: FirredSpacing.xl) {
+            summaryValue(
+                "Spending",
+                store.formatMoney(totalTrueSpendNative, in: currency),
+                tone: .negative,
+                help: "Money spent this month, excluding transfers to your own accounts and investments"
+            )
+            summaryValue(
+                "Set Aside",
+                store.formatMoney(totalExcludedNative, in: currency),
+                tone: .neutral,
+                help: "Self-transfers and investments, not counted as spending"
+            )
+            summaryValue(
+                "Money In",
+                store.formatMoney(totalInflowsNative, in: currency),
+                tone: .positive,
+                help: "Credits to the account this month"
+            )
+            summaryValue(
+                "Total Out",
+                editedResult.totalOutflowNative.map { store.formatMoney($0, in: currency) } ?? "—",
+                tone: nil,
+                help: "All money that left the account this period, from the statement summary or from rows that tie out to the balances"
+            )
+            Spacer(minLength: 0)
+        }
+        .firredCard(padding: FirredSpacing.m)
+    }
+
     @ViewBuilder
-    private func summaryPill(title: String, value: String, color: Color) -> some View {
-        VStack(alignment: .trailing, spacing: 2) {
+    private var reconciliationWarning: some View {
+        if let gap = editedResult.reconciliationGap, !editedResult.reconciles() {
+            Label(
+                "Rows are off from the balances by \(store.formatMoney(abs(gap), in: currency)), so some were missed and Spending is incomplete. Total Out is still reliable when the statement prints its own totals.",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(.callout)
+            .foregroundStyle(StatusTone.caution.color)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var transactionList: some View {
+        VStack(alignment: .leading, spacing: FirredSpacing.s) {
+            HStack {
+                Text("Transactions")
+                    .font(.headline)
+                Text("\(editableTransactions.count)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Spacer()
+                Text("Tick a row to leave it out of spending.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach($editableTransactions) { $tx in
+                        if tx.id != editableTransactions.first?.id { Divider() }
+                        transactionRow($tx)
+                    }
+                }
+            }
+            .frame(height: 280)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5)
+            )
+        }
+    }
+
+    private func transactionRow(_ tx: Binding<ExtractedBankTransaction>) -> some View {
+        let value = tx.wrappedValue
+        let isCredit = value.direction == .credit
+        let amountColor: Color = isCredit
+            ? StatusTone.positive.color
+            : (value.isExcludedFromSpend ? .secondary : .primary)
+
+        return HStack(spacing: FirredSpacing.m) {
+            Toggle("Leave out of spending", isOn: tx.isExcludedFromSpend)
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+                .help("Leave self-transfers and investments out of spending")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value.merchantOrCounterparty)
+                    .foregroundStyle(value.isExcludedFromSpend ? .secondary : .primary)
+                    .lineLimit(1)
+                Text("\(value.date.formatted(date: .abbreviated, time: .omitted)) · \(value.channel.displayName)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: FirredSpacing.s)
+
+            Picker("Category", selection: tx.spendCategory) {
+                ForEach(SpendCategory.allCases) { cat in
+                    Text(cat.displayName).tag(cat)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 170)
+            .onChange(of: value.spendCategory) { _, newCat in
+                tx.wrappedValue.isExcludedFromSpend = isCredit || newCat.isDefaultExcludedFromSpend
+            }
+
+            Text((isCredit ? "+" : "−") + store.formatMoney(value.amountNative, in: currency))
+                .monospacedDigit()
+                .foregroundStyle(amountColor)
+                .frame(width: 120, alignment: .trailing)
+        }
+        .padding(.horizontal, FirredSpacing.m)
+        .padding(.vertical, FirredSpacing.s)
+    }
+
+    private func summaryValue(_ title: String, _ value: String, tone: StatusTone?, help: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 13, weight: .black, design: .monospaced))
-                .foregroundStyle(color)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(tone?.color ?? .primary)
         }
+        .help(help)
     }
 
     private func pickFile() {
