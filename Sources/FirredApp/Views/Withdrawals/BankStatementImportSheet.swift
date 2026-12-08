@@ -33,6 +33,12 @@ public struct BankStatementImportSheet: View {
         return savings.isEmpty ? store.accounts : savings
     }
 
+    /// The account the user opened the sheet for, if any. The sheet then imports into it without asking again.
+    private var preselectedAccount: Account? {
+        guard let id = preselectedAccountId else { return nil }
+        return store.accounts.first { $0.id == id }
+    }
+
     private var selectedAccount: Account? {
         guard let id = selectedAccountId else { return nil }
         return store.accounts.first { $0.id == id }
@@ -119,13 +125,17 @@ public struct BankStatementImportSheet: View {
 
     private var statementSection: some View {
         Section {
-            Picker("Account", selection: $selectedAccountId) {
-                ForEach(candidateAccounts) { account in
-                    Text("\(account.name) (\(account.nativeCurrency.rawValue))")
-                        .tag(Optional(account.id))
+            if let preselected = preselectedAccount {
+                LabeledContent("Account", value: "\(preselected.name) (\(preselected.nativeCurrency.rawValue))")
+            } else {
+                Picker("Account", selection: $selectedAccountId) {
+                    ForEach(candidateAccounts) { account in
+                        Text("\(account.name) (\(account.nativeCurrency.rawValue))")
+                            .tag(Optional(account.id))
+                    }
                 }
+                .disabled(isParsing)
             }
-            .disabled(isParsing)
 
             LabeledContent("Statement") {
                 HStack(spacing: FirredSpacing.s) {
