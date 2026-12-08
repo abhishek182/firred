@@ -46,7 +46,7 @@ public struct CockpitView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Date().formatted(.dateTime.month(.wide))) check-in")
                     .font(.headline)
-                Text("Import this month's bank statements to update balances and spending.")
+                Text("Import your \(store.checkInStatementMonth.formatted(.dateTime.month(.wide))) bank statements to update balances and spending.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

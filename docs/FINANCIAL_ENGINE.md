@@ -88,6 +88,8 @@ Real estate is an account with category `.realEstate`, Tier 3 by default, whose 
 
 In the app, `AppStore.reconcileCashflow` runs after every bank statement import: paired debits become excluded `selfTransfer` rows (that statement's spend records are rebuilt), and every `portfolioWithdrawal` credit becomes a ledger record with `sourceKind == .portfolioWithdrawal`. Spend metrics (CWR, YTD burn, this month, spending patterns) read `spendWithdrawals`, which leaves those records out.
 
+Monthly check-in (`StatementCheckIn`): a check-in asks for last calendar month's statements, since a month's statement only exists after it ends. A statement's month is the month holding the midpoint of its transaction dates (so a 7 Nov – 6 Dec cycle is November). An account counts as done when it has a statement for the due month or later. Parsers pass dates through `StatementDate`, which moves two-digit years ("15-11-26" read as 26 AD) into 2000–2099; `AppStore` repairs such dates in saved imports on load.
+
 ## Statement sources
 
 Deterministic parsers, each with unit tests:

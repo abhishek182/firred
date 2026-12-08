@@ -384,7 +384,10 @@ public struct BankStatementImportSheet: View {
 
             extractionResult = result
             editableTransactions = result.transactions
-            statementMonth = result.statementMonth
+            statementMonth = StatementCheckIn.statementMonth(
+                transactionDates: result.transactions.map(\.date),
+                fallback: result.statementMonth
+            )
             if let closing = result.closingBalanceNative {
                 closingBalanceText = NSDecimalNumber(decimal: closing).stringValue
             }

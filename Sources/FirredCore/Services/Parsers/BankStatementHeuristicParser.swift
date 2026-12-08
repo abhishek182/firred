@@ -416,18 +416,10 @@ public struct BankStatementHeuristicParser: Sendable {
             (#"^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b"#, ["dd/MM/yyyy", "dd-MM-yyyy", "dd/MM/yy", "dd-MM-yy"])
         ]
 
-        let df = DateFormatter()
-        df.locale = Locale(identifier: "en_US_POSIX")
-
         for entry in patterns {
-            if let range = line.range(of: entry.regex, options: .regularExpression) {
-                let candidate = String(line[range])
-                for fmt in entry.formats {
-                    df.dateFormat = fmt
-                    if let parsed = df.date(from: candidate) {
-                        return (parsed, line.distance(from: line.startIndex, to: range.upperBound))
-                    }
-                }
+            if let range = line.range(of: entry.regex, options: .regularExpression),
+               let parsed = StatementDate.parse(String(line[range]), formats: entry.formats) {
+                return (parsed, line.distance(from: line.startIndex, to: range.upperBound))
             }
         }
         return nil

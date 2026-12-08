@@ -133,17 +133,11 @@ public struct WithdrawalsView: View {
     // MARK: - Monthly check-in
 
     private var monthlyCheckInCard: some View {
-        let cal = Calendar.current
-        let nowComps = cal.dateComponents([.year, .month], from: Date())
-        let importedIds = Set(
-            store.statementImports
-                .filter { cal.dateComponents([.year, .month], from: $0.statementMonth) == nowComps }
-                .map { $0.accountId }
-        )
+        let importedIds = store.checkInImportedAccountIds
 
         return VStack(alignment: .leading, spacing: FirredSpacing.m) {
             SectionHeader(
-                "\(Date().formatted(.dateTime.month(.wide))) statements",
+                "\(store.checkInStatementMonth.formatted(.dateTime.month(.wide))) statements",
                 subtitle: "\(importedIds.count) of \(store.savingsAccounts.count) imported"
             )
 

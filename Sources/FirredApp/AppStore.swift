@@ -156,6 +156,7 @@ public final class AppStore {
            let savedTheme = AppTheme(rawValue: savedThemeRaw) {
             self.appTheme = savedTheme
         }
+        repairTwoDigitYearDates()
         applyAppearance()
     }
 
@@ -345,20 +346,24 @@ public final class AppStore {
         accounts.filter { $0.primaryCategory == .cashSavings || $0.liquidityTier == .instant }
     }
 
-    /// True when the monthly check-in day has arrived and at least one savings account lacks this month's statement.
+    /// Month whose statements the monthly check-in asks for (last calendar month).
+    public var checkInStatementMonth: Date {
+        StatementCheckIn.dueMonth(asOf: Date())
+    }
+
+    /// Savings accounts that already have a statement for the check-in month (or later).
+    public var checkInImportedAccountIds: Set<UUID> {
+        StatementCheckIn.importedAccountIds(statementImports, asOf: Date())
+            .intersection(savingsAccounts.map(\.id))
+    }
+
+    /// True when the monthly check-in day has arrived and at least one savings account lacks last month's statement.
     public var isMonthlyCheckInDue: Bool {
         guard !savingsAccounts.isEmpty else { return false }
-        let cal = Calendar.current
-        let now = Date()
-        let day = cal.component(.day, from: now)
+        let day = Calendar.current.component(.day, from: Date())
         guard day >= profile.monthlyCheckInDay else { return false }
-        let currentComps = cal.dateComponents([.year, .month], from: now)
-        let importedAccountIdsThisMonth = Set(
-            statementImports
-                .filter { cal.dateComponents([.year, .month], from: $0.statementMonth) == currentComps }
-                .map { $0.accountId }
-        )
-        return savingsAccounts.contains { !importedAccountIdsThisMonth.contains($0.id) }
+        let imported = checkInImportedAccountIds
+        return savingsAccounts.contains { !imported.contains($0.id) }
     }
 
     /// Annualized spending in Indian Rupees (INR).
@@ -662,6 +667,27 @@ public final class AppStore {
         rebuildSpendRecords(forImport: importId)
         reconcileCashflow()
         profile.lastMonthlyCheckInDate = Date()
+        persist()
+    }
+
+    /// Earlier statement imports could save "dd-MM-yy" dates as year 26 AD; move those into 2000s and persist.
+    private func repairTwoDigitYearDates() {
+        let fix = { (d: Date) in StatementDate.fixingTwoDigitYear(d) }
+        var changed = false
+        for i in statementImports.indices where fix(statementImports[i].statementMonth) != statementImports[i].statementMonth {
+            statementImports[i].statementMonth = fix(statementImports[i].statementMonth)
+            changed = true
+        }
+        for i in bankTransactions.indices where fix(bankTransactions[i].date) != bankTransactions[i].date {
+            bankTransactions[i].date = fix(bankTransactions[i].date)
+            changed = true
+        }
+        for i in withdrawals.indices where fix(withdrawals[i].date) != withdrawals[i].date {
+            withdrawals[i].date = fix(withdrawals[i].date)
+            changed = true
+        }
+        guard changed else { return }
+        bankTransactions.sort { $0.date > $1.date }
         persist()
     }
 
