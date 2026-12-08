@@ -12,11 +12,14 @@ public enum StatementDate {
         return cal.date(byAdding: .year, value: 2000, to: date) ?? date
     }
 
-    /// Parses `raw` with the first matching format, fixing two-digit years.
+    /// Parses `raw` with the first matching format whose year width matches the date
+    /// ("yyyy" formats only for dates with a four-digit run, "yy" formats otherwise),
+    /// since DateFormatter happily reads "15-11-26" as yyyy-MM-dd or dd-MM-yyyy.
     static func parse(_ raw: String, formats: [String]) -> Date? {
+        let hasFourDigitYear = raw.range(of: #"\d{4}"#, options: .regularExpression) != nil
         let df = DateFormatter()
         df.locale = Locale(identifier: "en_US_POSIX")
-        for format in formats {
+        for format in formats where format.contains("yyyy") == hasFourDigitYear {
             df.dateFormat = format
             if let d = df.date(from: raw) { return fixingTwoDigitYear(d) }
         }
