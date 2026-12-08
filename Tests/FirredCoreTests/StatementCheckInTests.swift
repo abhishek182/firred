@@ -56,3 +56,31 @@ final class StatementCheckInTests: XCTestCase {
 private extension Date {
     func startOfMonth(_ cal: Calendar) -> Date { StatementCheckIn.monthStart(of: self, calendar: cal) }
 }
+
+final class StatementDateTests: XCTestCase {
+    private let cal = Calendar(identifier: .gregorian)
+
+    func testTwoDigitYearRowParsesAs2026() {
+        let parser = GemmaBankStatementJSONParser()
+        let json = #"{"transactions":[{"date":"15-11-26","narration":"UPI-GROCER","amount":500,"direction":"DEBIT"}]}"#
+        let result = parser.parse(response: json)
+        XCTAssertEqual(result.flatMap { $0.transactions.first.map { cal.component(.year, from: $0.date) } }, 2026)
+    }
+
+    func testHeuristicParserReadsTwoDigitYearAs2026() {
+        let text = """
+        Opening Balance: INR 10,000.00   Closing Balance: INR 9,500.00
+        15-11-26 UPI-GROCER 500.00 9,500.00
+        """
+        let result = BankStatementHeuristicParser().parse(text: text, currency: .inr, knownSelfAccountHints: [])
+        XCTAssertEqual(result.transactions.first.map { cal.component(.year, from: $0.date) }, 2026)
+    }
+
+    func testFixingTwoDigitYearLeavesFourDigitYearsAlone() {
+        let d = cal.date(from: DateComponents(year: 2026, month: 11, day: 15))!
+        XCTAssertEqual(StatementDate.fixingTwoDigitYear(d), d)
+        let ancient = cal.date(from: DateComponents(year: 26, month: 11, day: 15, hour: 12))!
+        XCTAssertEqual(cal.dateComponents([.year, .month, .day], from: StatementDate.fixingTwoDigitYear(ancient)),
+                       DateComponents(year: 2026, month: 11, day: 15))
+    }
+}

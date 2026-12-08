@@ -186,14 +186,6 @@ public struct GemmaBankStatementJSONParser: Sendable {
     private func parseDate(_ raw: String?) -> Date? {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         let formats = ["yyyy-MM-dd", "dd/MM/yyyy", "dd-MM-yyyy", "dd-MMM-yyyy", "dd MMM yyyy", "MM/dd/yyyy", "dd/MM/yy", "dd-MM-yy"]
-        let df = DateFormatter()
-        df.locale = Locale(identifier: "en_US_POSIX")
-        for format in formats {
-            df.dateFormat = format
-            if let d = df.date(from: raw) {
-                return d
-            }
-        }
-        return nil
+        return StatementDate.parse(raw, formats: formats)
     }
 }

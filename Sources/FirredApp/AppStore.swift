@@ -125,6 +125,7 @@ public final class AppStore {
             self.bankTransactions = loadedBankTransactions ?? []
             self.statementImports = loadedStatementImports ?? []
             self.baseCurrency = prof.baseCurrency
+            repairTwoDigitYearDates()
         } else {
             // Fresh installation: strictly empty data, onboarding sheet presented
             self.profile = UserProfile(
@@ -666,6 +667,27 @@ public final class AppStore {
         rebuildSpendRecords(forImport: importId)
         reconcileCashflow()
         profile.lastMonthlyCheckInDate = Date()
+        persist()
+    }
+
+    /// Earlier statement imports could save "dd-MM-yy" dates as year 26 AD; move those into 2000s and persist.
+    private func repairTwoDigitYearDates() {
+        let fix = { (d: Date) in StatementDate.fixingTwoDigitYear(d) }
+        var changed = false
+        for i in statementImports.indices where fix(statementImports[i].statementMonth) != statementImports[i].statementMonth {
+            statementImports[i].statementMonth = fix(statementImports[i].statementMonth)
+            changed = true
+        }
+        for i in bankTransactions.indices where fix(bankTransactions[i].date) != bankTransactions[i].date {
+            bankTransactions[i].date = fix(bankTransactions[i].date)
+            changed = true
+        }
+        for i in withdrawals.indices where fix(withdrawals[i].date) != withdrawals[i].date {
+            withdrawals[i].date = fix(withdrawals[i].date)
+            changed = true
+        }
+        guard changed else { return }
+        bankTransactions.sort { $0.date > $1.date }
         persist()
     }
 
