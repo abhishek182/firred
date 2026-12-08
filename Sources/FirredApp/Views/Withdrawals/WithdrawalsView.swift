@@ -5,11 +5,16 @@ public struct WithdrawalsView: View {
     @Environment(AppStore.self) private var store
 
     @State private var isPresentingAddSheet = false
-    @State private var isPresentingImportSheet = false
-    @State private var importPreselectedAccountId: UUID? = nil
+    @State private var importRequest: ImportRequest? = nil
     @State private var editingRecord: WithdrawalRecord? = nil
     @State private var recordToDelete: WithdrawalRecord? = nil
     @State private var selectedSection: WithdrawalsSection = .withdrawals
+
+    /// Which import sheet to show. `accountId` is set when the user picked a specific account's Import button.
+    private struct ImportRequest: Identifiable {
+        let id = UUID()
+        let accountId: UUID?
+    }
 
     private enum WithdrawalsSection: String, CaseIterable, Identifiable {
         case withdrawals = "Withdrawals"
@@ -46,8 +51,7 @@ public struct WithdrawalsView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    importPreselectedAccountId = nil
-                    isPresentingImportSheet = true
+                    importRequest = ImportRequest(accountId: nil)
                 } label: {
                     Label("Import Bank Statement", systemImage: "square.and.arrow.down")
                 }
@@ -64,8 +68,8 @@ public struct WithdrawalsView: View {
         .sheet(isPresented: $isPresentingAddSheet) {
             WithdrawalEditorSheet(record: nil)
         }
-        .sheet(isPresented: $isPresentingImportSheet) {
-            BankStatementImportSheet(preselectedAccountId: importPreselectedAccountId)
+        .sheet(item: $importRequest) { request in
+            BankStatementImportSheet(preselectedAccountId: request.accountId)
         }
         .sheet(item: $editingRecord) { record in
             WithdrawalEditorSheet(record: record)
@@ -159,8 +163,7 @@ public struct WithdrawalsView: View {
                     }
                     Spacer()
                     Button(isDone ? "Import Again" : "Import") {
-                        importPreselectedAccountId = acc.id
-                        isPresentingImportSheet = true
+                        importRequest = ImportRequest(accountId: acc.id)
                     }
                 }
             }
