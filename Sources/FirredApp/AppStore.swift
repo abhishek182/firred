@@ -125,7 +125,6 @@ public final class AppStore {
             self.bankTransactions = loadedBankTransactions ?? []
             self.statementImports = loadedStatementImports ?? []
             self.baseCurrency = prof.baseCurrency
-            repairTwoDigitYearDates()
         } else {
             // Fresh installation: strictly empty data, onboarding sheet presented
             self.profile = UserProfile(
@@ -157,6 +156,7 @@ public final class AppStore {
            let savedTheme = AppTheme(rawValue: savedThemeRaw) {
             self.appTheme = savedTheme
         }
+        repairTwoDigitYearDates()
         applyAppearance()
     }
 
