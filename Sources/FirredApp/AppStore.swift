@@ -34,8 +34,8 @@ public final class AppStore {
     private let runwayCalculator = CashCushionRunway()
     private let formatter = CurrencyFormatter.shared
 
-    // MARK: - Local Persistence URLs
-    /// Folder holding the JSON data files (shown in Settings).
+    // MARK: - Local Persistence
+    /// Folder holding the encrypted data file (shown in Settings).
     public static var storageDirectory: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dir = appSupport.appendingPathComponent("Firred", isDirectory: true)
@@ -43,26 +43,36 @@ public final class AppStore {
         return dir
     }
 
-    private static var profileURL: URL {
-        storageDirectory.appendingPathComponent("profile.json")
-    }
-
-    private static var accountsURL: URL {
-        storageDirectory.appendingPathComponent("accounts.json")
-    }
-
     private static let appThemeKey = "firred.appTheme"
 
-    private static var withdrawalsURL: URL {
-        storageDirectory.appendingPathComponent("withdrawals.json")
-    }
+    /// Nil when explicit values were passed in (previews), which then never touch the disk.
+    private let dataStore: EncryptedDataStore?
 
-    private static var bankTransactionsURL: URL {
-        storageDirectory.appendingPathComponent("bank_transactions.json")
-    }
+    /// Why saved data couldn't be opened. While set, nothing is saved, so the file on disk stays as it was.
+    public private(set) var storageProblem: DataStoreError?
+    /// Message for the last failed save, until dismissed.
+    public var saveErrorMessage: String?
 
-    private static var statementImportsURL: URL {
-        storageDirectory.appendingPathComponent("statement_imports.json")
+    /// Files from an earlier version that are still unencrypted in the storage folder.
+    public var plainTextFiles: [URL] { dataStore?.plainTextFiles ?? [] }
+
+    private static var blankProfile: UserProfile {
+        UserProfile(
+            name: "",
+            currentAge: 35,
+            lifeExpectancyAge: 90,
+            homeCountry: .india,
+            baseCurrency: .inr,
+            monthlyBaselineExpenseNative: Decimal.zero,
+            activeJurisdictions: [.india],
+            hasCompletedOnboarding: false,
+            targetSWRPercent: 3.25,
+            upperGuardrailPercent: 3.90,
+            lowerGuardrailPercent: 2.60,
+            cashCushionTargetMonths: 30,
+            homeCountryInflationPercent: 6.0,
+            isGemmaAIEnabled: true
+        )
     }
 
     // MARK: - Initialization
@@ -83,73 +93,29 @@ public final class AppStore {
             self.statementImports = statementImports ?? []
             self.converter = converter
             self.baseCurrency = explicitProfile.baseCurrency
+            self.dataStore = nil
             return
         }
 
         // 2. Otherwise load strictly from user's local persistent storage (zero pre-populated mock data)
-        let decoder = JSONDecoder()
-        var loadedProfile: UserProfile?
-        var loadedAccounts: [Account]?
-        var loadedWithdrawals: [WithdrawalRecord]?
-        var loadedBankTransactions: [BankTransaction]?
-        var loadedStatementImports: [StatementImportRecord]?
-
-        if let data = try? Data(contentsOf: Self.profileURL),
-           let decoded = try? decoder.decode(UserProfile.self, from: data) {
-            loadedProfile = decoded
+        let dataStore = EncryptedDataStore(directory: Self.storageDirectory)
+        var loaded: FirredSnapshot?
+        var problem: DataStoreError?
+        do {
+            loaded = try dataStore.load()
+        } catch {
+            problem = Self.storageError(from: error)
         }
-
-        if let data = try? Data(contentsOf: Self.accountsURL),
-           let decoded = try? decoder.decode([Account].self, from: data) {
-            loadedAccounts = decoded
-        }
-
-        if let data = try? Data(contentsOf: Self.withdrawalsURL),
-           let decoded = try? decoder.decode([WithdrawalRecord].self, from: data) {
-            loadedWithdrawals = decoded
-        }
-
-        if let data = try? Data(contentsOf: Self.bankTransactionsURL),
-           let decoded = try? decoder.decode([BankTransaction].self, from: data) {
-            loadedBankTransactions = decoded
-        }
-
-        if let data = try? Data(contentsOf: Self.statementImportsURL),
-           let decoded = try? decoder.decode([StatementImportRecord].self, from: data) {
-            loadedStatementImports = decoded
-        }
-
-        if let prof = loadedProfile, prof.hasCompletedOnboarding {
-            self.profile = prof
-            self.accounts = loadedAccounts ?? []
-            self.withdrawals = loadedWithdrawals ?? []
-            self.bankTransactions = loadedBankTransactions ?? []
-            self.statementImports = loadedStatementImports ?? []
-            self.baseCurrency = prof.baseCurrency
-        } else {
-            // Fresh installation: strictly empty data, onboarding sheet presented
-            self.profile = UserProfile(
-                name: "",
-                currentAge: 35,
-                lifeExpectancyAge: 90,
-                homeCountry: .india,
-                baseCurrency: .inr,
-                monthlyBaselineExpenseNative: Decimal.zero,
-                activeJurisdictions: [.india],
-                hasCompletedOnboarding: false,
-                targetSWRPercent: 3.25,
-                upperGuardrailPercent: 3.90,
-                lowerGuardrailPercent: 2.60,
-                cashCushionTargetMonths: 30,
-                homeCountryInflationPercent: 6.0,
-                isGemmaAIEnabled: true
-            )
-            self.accounts = []
-            self.withdrawals = []
-            self.bankTransactions = []
-            self.statementImports = []
-            self.baseCurrency = .inr
-        }
+        // Fresh installation or unfinished onboarding: strictly empty data, onboarding sheet presented
+        let snapshot = Self.usableSnapshot(loaded)
+        self.dataStore = dataStore
+        self.storageProblem = problem
+        self.profile = snapshot.profile
+        self.accounts = snapshot.accounts
+        self.withdrawals = snapshot.withdrawals
+        self.bankTransactions = snapshot.bankTransactions
+        self.statementImports = snapshot.statementImports
+        self.baseCurrency = snapshot.profile.baseCurrency
 
         self.converter = converter
 
@@ -160,6 +126,7 @@ public final class AppStore {
         backfillRecordedBaseCurrency()
         repairTwoDigitYearDates()
         applyAppearance()
+        Self.removeStagedStatements()
     }
 
     public func applyAppearance() {
@@ -831,56 +798,95 @@ public final class AppStore {
         persist()
     }
 
-    public func persist() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .prettyPrinted
+    private var snapshot: FirredSnapshot {
+        FirredSnapshot(
+            profile: profile,
+            accounts: accounts,
+            withdrawals: withdrawals,
+            bankTransactions: bankTransactions,
+            statementImports: statementImports
+        )
+    }
 
-        if let profileData = try? encoder.encode(profile) {
-            try? profileData.write(to: Self.profileURL, options: .atomic)
-        }
-        if let accountsData = try? encoder.encode(accounts) {
-            try? accountsData.write(to: Self.accountsURL, options: .atomic)
-        }
-        if let withdrawalsData = try? encoder.encode(withdrawals) {
-            try? withdrawalsData.write(to: Self.withdrawalsURL, options: .atomic)
-        }
-        if let txData = try? encoder.encode(bankTransactions) {
-            try? txData.write(to: Self.bankTransactionsURL, options: .atomic)
-        }
-        if let importData = try? encoder.encode(statementImports) {
-            try? importData.write(to: Self.statementImportsURL, options: .atomic)
+    public func persist() {
+        guard let dataStore, storageProblem == nil else { return }
+        do {
+            try dataStore.save(snapshot)
+            saveErrorMessage = nil
+        } catch {
+            saveErrorMessage = error.localizedDescription
         }
     }
 
-    public func resetAllData() {
-        try? FileManager.default.removeItem(at: Self.profileURL)
-        try? FileManager.default.removeItem(at: Self.accountsURL)
-        try? FileManager.default.removeItem(at: Self.withdrawalsURL)
-        try? FileManager.default.removeItem(at: Self.bankTransactionsURL)
-        try? FileManager.default.removeItem(at: Self.statementImportsURL)
-        UserDefaults.standard.removeObject(forKey: "firred.hasCompletedOnboarding")
+    private static func usableSnapshot(_ loaded: FirredSnapshot?) -> FirredSnapshot {
+        guard let loaded, loaded.profile.hasCompletedOnboarding else { return FirredSnapshot(profile: blankProfile) }
+        return loaded
+    }
 
-        self.profile = UserProfile(
-            name: "",
-            currentAge: 35,
-            lifeExpectancyAge: 90,
-            homeCountry: .india,
-            baseCurrency: .inr,
-            monthlyBaselineExpenseNative: Decimal.zero,
-            activeJurisdictions: [.india],
-            hasCompletedOnboarding: false,
-            targetSWRPercent: 3.25,
-            upperGuardrailPercent: 3.90,
-            lowerGuardrailPercent: 2.60,
-            cashCushionTargetMonths: 30,
-            homeCountryInflationPercent: 6.0,
-            isGemmaAIEnabled: true
-        )
-        self.accounts = []
-        self.withdrawals = []
-        self.bankTransactions = []
-        self.statementImports = []
-        self.baseCurrency = .inr
+    private static func storageError(from error: Error) -> DataStoreError {
+        error as? DataStoreError ?? .unreadable
+    }
+
+    private func apply(_ snapshot: FirredSnapshot) {
+        profile = snapshot.profile
+        accounts = snapshot.accounts
+        withdrawals = snapshot.withdrawals
+        bankTransactions = snapshot.bankTransactions
+        statementImports = snapshot.statementImports
+        baseCurrency = snapshot.profile.baseCurrency
+        backfillRecordedBaseCurrency()
+    }
+
+    /// Tries to open the saved data again, for example after allowing Keychain access.
+    public func retryLoad() {
+        guard let dataStore else { return }
+        do {
+            let loaded = try dataStore.load()
+            storageProblem = nil
+            apply(Self.usableSnapshot(loaded))
+            repairTwoDigitYearDates()
+        } catch {
+            storageProblem = Self.storageError(from: error)
+        }
+    }
+
+    /// Replaces all data and saves it. A data file that couldn't be opened is kept under another name.
+    public func replaceAllData(with snapshot: FirredSnapshot) throws {
+        try dataStore?.replace(with: snapshot)
+        storageProblem = nil
+        saveErrorMessage = nil
+        apply(snapshot)
+        repairTwoDigitYearDates()
+    }
+
+    /// Leaves data that can't be opened behind and restarts setup.
+    public func startOver() throws {
+        try replaceAllData(with: FirredSnapshot(profile: Self.blankProfile))
+    }
+
+    /// Encrypts everything with a passphrase. Runs off the main actor because key derivation is slow by design.
+    public func makeBackup(passphrase: String) async throws -> Data {
+        let snapshot = self.snapshot
+        return try await Task.detached { try BackupFile.seal(snapshot, passphrase: passphrase) }.value
+    }
+
+    /// Onboarding copies statements here and removes them when it finishes; quitting midway leaves them behind.
+    private static func removeStagedStatements() {
+        try? FileManager.default.removeItem(at: storageDirectory.appendingPathComponent("staging", isDirectory: true))
+    }
+
+    public func resetAllData() {
+        do {
+            try dataStore?.erase()
+        } catch {
+            saveErrorMessage = "Some data couldn't be deleted. \(error.localizedDescription)"
+            return
+        }
+        Self.removeStagedStatements()
+        UserDefaults.standard.removeObject(forKey: "firred.hasCompletedOnboarding")
+        storageProblem = nil
+        saveErrorMessage = nil
+        apply(FirredSnapshot(profile: Self.blankProfile))
     }
 
     public func refreshQuotes() {

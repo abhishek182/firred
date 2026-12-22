@@ -68,7 +68,7 @@ Firred is architected from day one for cross-border financial structures:
    - Language: **Swift 6.4** with Strict Concurrency (`Sendable`, structured concurrency, actor isolation).
    - UI: SwiftUI + Swift Charts (Apple Silicon accelerated).
    - Local AI: **Google Gemma 2** running on-device via Apple Silicon MLX / Core ML.
-   - Persistence: SwiftData with local encrypted SQLite backing store.
+   - Persistence: Codable value types in one local AES-GCM encrypted file (CryptoKit), key in the macOS Keychain.
 2. **Modular Architecture**:
    - `FirredCore`: Headless, pure-Swift framework containing all data models, calculations, simulations, quote parsers, and AI context builders. Must remain completely decoupled from UI code and fully testable via unit tests.
    - `FirredApp`: Native macOS application containing SwiftUI views, view models, and system integrations.

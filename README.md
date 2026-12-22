@@ -44,7 +44,7 @@ Standard personal finance tools (Mint, Monarch, YNAB, Empower) fail early retire
 - **Platform**: macOS 14+ (Sonoma) / macOS 15+ (Sequoia)
 - **Language**: Swift 6.4 (Strict Concurrency)
 - **UI Framework**: SwiftUI + Swift Charts
-- **Data Layer**: SwiftData (Local encrypted SQLite store)
+- **Data Layer**: Codable models in a local AES-GCM encrypted file (CryptoKit, Keychain key)
 - **Local AI**: Google Gemma 2 (2B / 9B) via Apple Silicon MLX / Core ML
 - **Architecture**: Clean Architecture / MVVM with pure-Swift calculation engine (`FirredCore`)
 

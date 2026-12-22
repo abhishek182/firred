@@ -158,6 +158,8 @@ private struct AISettingsTab: View {
 private struct DataSettingsTab: View {
     @Environment(AppStore.self) private var store
     @State private var isConfirmingReset = false
+    @State private var isExporting = false
+    @State private var backupToRestore: BackupSelection?
 
     var body: some View {
         Form {
@@ -171,8 +173,24 @@ private struct DataSettingsTab: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                if !store.plainTextFiles.isEmpty {
+                    Label("Unencrypted files from an earlier version are still in this folder: \(store.plainTextFiles.map(\.lastPathComponent).joined(separator: ", ")). They differ from your current data, so Firred left them alone.",
+                          systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                }
             } footer: {
-                Text("Stored as plain files on this Mac. Nothing is uploaded.")
+                Text("Encrypted on this Mac with a key in your Keychain. Nothing is uploaded.")
+            }
+
+            Section {
+                LabeledContent("Back up") {
+                    Button("Export Backup…") { isExporting = true }
+                }
+                LabeledContent("Restore") {
+                    Button("Restore Backup…") { backupToRestore = BackupSelection.choose() }
+                }
+            } footer: {
+                Text("Backups are encrypted with a passphrase you choose. If you lose this Mac's Keychain, a backup is the only way to get your data back.")
             }
 
             Section {
@@ -186,6 +204,14 @@ private struct DataSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isExporting) {
+            ExportBackupSheet()
+                .environment(store)
+        }
+        .sheet(item: $backupToRestore) { selection in
+            RestoreBackupSheet(selection: selection)
+                .environment(store)
+        }
         .confirmationDialog(
             "Delete all Firred data?",
             isPresented: $isConfirmingReset,

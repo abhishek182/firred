@@ -26,14 +26,14 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
   - `Services/Parsers/` broker statement parsers (Zerodha, INDmoney CSV/PDF, Schwab, Merrill CSV, CAMS CAS PDF, XLSX) behind `StatementParserRouter`.
   - `Services/AMFIQuoteService` AMFI NAV fetch/parse. `Services/AI/` extractor protocol.
   - `AI/` `GemmaContextBuilder` (prompt) and `GemmaStatementJSONParser` (model output to accounts).
-  - `Persistence/FirredModelContainer` SwiftData container with an empty schema; not used by the app yet.
-- **FirredApp** (executable, SwiftUI): `AppStore` (`@Observable @MainActor`, single source of truth, persists JSON), `Views/<Screen>/`, `DesignSystem/` (`FirredComponents` native-style building blocks, `AppTheme`, `CurrencyFormatter`; rules in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)), `Services/AI/` (MLX model loading and extraction).
+  - `Persistence/` `EncryptedDataStore` (AES-GCM file, plain JSON migration), `KeychainKeyProvider`, `SnapshotDocument` (schema version), `BackupFile` (passphrase backups). Tests inject a key provider; never touch the real Keychain or data folder.
+- **FirredApp** (executable, SwiftUI): `AppStore` (`@Observable @MainActor`, single source of truth, persists through `EncryptedDataStore`), `Views/<Screen>/`, `DesignSystem/` (`FirredComponents` native-style building blocks, `AppTheme`, `CurrencyFormatter`; rules in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)), `Services/AI/` (MLX model loading and extraction).
 - **FirredCLI**: parser smoke test over sample files.
 - **FirredCoreTests**: XCTest.
 
 ## Current state (keep in mind before claiming a feature works)
 
-- Persistence: `AppStore` writes `profile.json`, `accounts.json`, `withdrawals.json` to `~/Library/Application Support/Firred/`. Theme and onboarding flag are in `UserDefaults`. Not encrypted, not SwiftData.
+- Persistence: `AppStore` saves everything to one encrypted file, `~/Library/Application Support/Firred/firred.data`, with the key in the login Keychain. Each rebuild of the unsigned app triggers a Keychain prompt. New persisted fields need a `decodeIfPresent` default; other shape changes need a `SnapshotDocument` version bump. Theme and onboarding flag are in `UserDefaults`.
 - `AppStore.refreshQuotes()` is a stub (sleeps, updates the timestamp). `CurrencyConverter` defaults are hardcoded FX rates. `AMFIQuoteService` exists but is not wired into the app.
 - Simulations screen is a static mockup; there is no Monte Carlo engine.
 - Gemma: `FirredApp` links `MLXLLM`, `MLXLMCommon` and swift-transformers `Tokenizers` (local tokenizer loader, no Hub client). Weights load from disk only. `GemmaModelManager.generate(prompt:maxTokens:)` is the single inference entry point. Prompts from `GemmaContextBuilder` are plain user text; the tokenizer's chat template adds Gemma's turn markers, so never hand-write `<start_of_turn>`. Gemma 2 2B row accuracy is weak: bank extraction keeps the AI result only if it reconciles with the stated balances or the heuristic result doesn't. The Copilot drawer still shows canned text.

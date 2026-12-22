@@ -8,10 +8,10 @@ Single Swift package (`Package.swift`, tools 6.0, macOS 14+). No Xcode project.
 
 | Target | Kind | Depends on | Role |
 | --- | --- | --- | --- |
-| `FirredCore` | library | Foundation, PDFKit, Compression, SwiftData | Models, calculations, parsers, AMFI parsing, Gemma prompt and JSON helpers. No UI. |
+| `FirredCore` | library | Foundation, PDFKit, Compression, CryptoKit, CommonCrypto, Security | Models, calculations, parsers, AMFI parsing, Gemma prompt and JSON helpers. No UI. |
 | `FirredApp` | executable | FirredCore, SwiftUI, AppKit, MLXLLM, Tokenizers | macOS app: `AppStore`, screens, design system, MLX model loading. |
 | `FirredCLI` | executable | FirredCore | Runs `StatementParserRouter` over files and prints what it found. |
-| `FirredCoreTests` | XCTest | FirredCore | 52 tests across calculators, parsers, transfer matching, real estate, sample data. |
+| `FirredCoreTests` | XCTest | FirredCore | Tests across calculators, parsers, transfer matching, encrypted storage, real estate, sample data. |
 
 `FirredApp` links `MLXLLM` and `MLXLMCommon` from `mlx-swift-lm`, plus `Tokenizers` from `swift-transformers` for loading the tokenizer from the local model folder (see [On-device AI](#on-device-ai)).
 
@@ -30,7 +30,7 @@ Sources/
 │   │   ├── AI/          GemmaStatementExtractor (protocol + result types)
 │   │   └── AMFIQuoteService
 │   ├── AI/              GemmaContextBuilder, GemmaStatementJSONParser
-│   └── Persistence/     FirredModelContainer (empty schema, unused)
+│   └── Persistence/     EncryptedDataStore, FirredSnapshot, DataKeyProvider, BackupFile, DataStoreError
 ├── FirredApp/
 │   ├── App/FirredApp.swift
 │   ├── AppStore.swift
@@ -60,9 +60,9 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 - **State**: `profile`, `accounts`, `withdrawals`, `converter`, `baseCurrency`, `selectedTab`, privacy mask, copilot drawer flag, theme, quote refresh flags.
 - **Derived metrics** (computed properties, recalculated on read): net worth in base currency; liquid vs locked net worth; domestic vs offshore split; per-tier balances; monthly and annual baseline spending; CWR; safe spending limit; bucket 1 cash; runway months; YTD burn; remaining cushion; guardrail status; allocation slices. Formulas are in [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md).
 - **Mutations**: `completeOnboarding`, `add/update/deleteAccount`, `add/update/deleteHolding`, `add/update/deleteWithdrawal`, `updateProfile`, `setBaseCurrency`, `togglePrivacy`, `cycleTheme`, `resetAllData`. Each data mutation calls `persist()`.
-- **Persistence**: `persist()` JSON-encodes profile, accounts and withdrawals to `~/Library/Application Support/Firred/{profile,accounts,withdrawals}.json`. `init()` reads them back; if the profile is missing or onboarding is incomplete it starts empty. The theme and an onboarding flag go to `UserDefaults`. Files are plain JSON, not encrypted.
+- **Persistence**: `persist()` saves a `FirredSnapshot` through `EncryptedDataStore`; `init()` loads it. If there is no data or onboarding is incomplete it starts empty. If data exists but can't be opened, `storageProblem` is set, `DataRecoveryView` replaces the main window and nothing is saved. Failed saves show an alert. The theme and an onboarding flag go to `UserDefaults`. See [Persistence](#persistence).
 - **Quotes**: `refreshQuotes()` only waits one second and updates `lastQuoteRefreshDate`. Holding prices change only through import or manual edit.
-- `init(profile:accounts:withdrawals:converter:)` with explicit values skips disk, for previews and tests.
+- `init(profile:accounts:withdrawals:converter:)` with explicit values never reads or writes disk, for previews and tests.
 
 ## Screens
 
@@ -76,9 +76,19 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 | Guardrails | `GuardrailsView` | Status card (plain status, one-sentence explanation, three-zone corridor). Your plan: target rate and both guardrails as steppers, plus a ±20% shortcut. Rules in plain language (cut back when spending runs high, spend more after strong years, skip the inflation raise after a losing year), each with on/off switch, state badge, its setting and the Guyton-Klinger rule name in small print. Reset to Defaults in the toolbar. Inflation-skip status reads a manual `isPriorYearReturnNegative` flag. |
 | (hidden) | `SimulationsView` | Static mockup, not in the sidebar until a Monte Carlo engine exists (`AppSection.visible`). |
 
-`SettingsView` (Settings window) has General (appearance, main currency, monthly reminder), Profile (name, ages, home country), On-device AI (Gemma toggle, model status) and Data (storage folder, delete all data) tabs, each a grouped `Form`. No export yet.
+`SettingsView` (Settings window) has General (appearance, main currency, monthly reminder), Profile (name, ages, home country), On-device AI (Gemma toggle, model status) and Data (storage folder, export and restore backup, delete all data) tabs, each a grouped `Form`.
 
 Every screen uses native controls plus the shared components in `FirredComponents.swift`; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). `AppStore.applyAppearance()` syncs `NSApp.appearance` with the chosen theme.
+
+## Persistence
+
+All data lives in `~/Library/Application Support/Firred/firred.data`: an 8-byte header (`FIRRED01`, authenticated), then AES-256-GCM over a JSON `SnapshotDocument` (schema version, save date, `FirredSnapshot`). Every save rewrites the file atomically, then reads it back and decrypts it to check.
+
+- **Key**: random 256-bit key in the login Keychain (`KeychainKeyProvider`, service `app.firred.datastore`). A missing key is never silently replaced while a data file exists. An unsigned or ad-hoc signed build gets a new code signature on every rebuild, so macOS asks for Keychain access again.
+- **Migration**: when only the old plain files exist (`profile`, `accounts`, `withdrawals`, `bank_transactions`, `statement_imports` `.json`), they are read, encrypted, checked and then deleted. If one can't be read, nothing changes and the recovery screen names it. Plain files that differ from an existing encrypted file are kept and flagged in Settings. Deleting does not reach older copies in Time Machine or APFS snapshots.
+- **Schema version**: `SnapshotDocument.currentSchemaVersion`. New fields with a default need no bump; anything that converts old data bumps it and adds a case to `SnapshotDocument.decode`. Files from a newer version are refused.
+- **Backups**: `BackupFile` (`.firredbackup`) encrypts the same document with a passphrase (PBKDF2-SHA256, 600,000 rounds, random salt), so it opens on another Mac. Restoring replaces everything. A lost Keychain key can only be recovered from a backup.
+- **Recovery**: restoring or starting over from the recovery screen renames the unreadable file to `firred.data.unreadable-…`. Delete All Data removes the data file, those copies, old plain files and the key.
 
 ## Onboarding and statement import
 
@@ -117,4 +127,4 @@ After onboarding there is no import entry point; accounts are maintained by hand
 
 ## Privacy
 
-No analytics or telemetry code. Network access in the codebase today is only the model download script. Statement files and passwords stay local; staging copies are deleted after onboarding.
+No analytics or telemetry code. Network access in the codebase today is only the model download script. Statement files and passwords stay local; staging copies are deleted after onboarding, or at the next launch if setup was interrupted. Saved data is encrypted at rest.

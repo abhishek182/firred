@@ -12,6 +12,7 @@ What exists, what is missing, and a suggested order. Status reflects `main` as o
 - **Withdrawal ledger**: add, edit, delete.
 - **Transfer matching**: own transfers paired across bank statements, credits tagged as portfolio withdrawal, dividend, interest or other; portfolio withdrawals logged to the ledger apart from spend. See [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md#transfer-matching-and-monthly-spend).
 - **Guardrails**: live status with editable bands, rule toggles and percentages.
+- **Persistence**: one AES-GCM encrypted file with a Keychain-held key, schema version, migration from the old plain JSON files, passphrase-encrypted backup and restore in Settings.
 - **Theme**: light, dark and system, synced to `NSApp.appearance`.
 
 ## Gaps
@@ -27,12 +28,10 @@ Done: YTD burn covers the current calendar year at entry-time FX, net worth work
 
 ### 2. Persistence
 
-Today: plain JSON files plus `UserDefaults`. `FirredModelContainer` has an empty SwiftData schema and is never created.
+Done, see [ARCHITECTURE.md](ARCHITECTURE.md#persistence). Encrypted JSON was chosen over SwiftData because SwiftData has no built-in encryption and the value-type models would need a mapping layer. Remaining:
 
-- Pick the store: SwiftData `@Model` types, or keep Codable value types and encrypt the JSON. The value-type models are used everywhere, so a SwiftData move needs a mapping layer.
-- Encrypt at rest (Keychain-held key, CryptoKit).
-- Settings: add a working export and import (storage path is now real).
-- Schema versioning for the JSON or SwiftData store.
+- Sign the app with a stable identity. macOS ties Keychain access to the code signature, so each unsigned rebuild asks for access again. A signed app could also use the data protection Keychain.
+- Optional Touch ID or password lock when the app opens.
 
 ### 3. Prices and FX
 
