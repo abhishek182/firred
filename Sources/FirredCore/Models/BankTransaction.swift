@@ -89,7 +89,7 @@ public enum SpendCategory: String, Codable, Sendable, CaseIterable, Identifiable
 }
 
 /// Individual transaction extracted from a savings/checking bank statement.
-public struct BankTransaction: Codable, Sendable, Identifiable, Equatable {
+public struct BankTransaction: Codable, Sendable, Identifiable, Equatable, BaseCurrencyRecorded {
     public var id: UUID
     public var accountId: UUID
     public var accountName: String
@@ -98,7 +98,9 @@ public struct BankTransaction: Codable, Sendable, Identifiable, Equatable {
     public var merchantOrCounterparty: String
     public var amountNative: Decimal
     public var currency: CurrencyCode
+    /// Value at entry in `recordedBaseCurrency`. Read it through `amount(in:converter:)`.
     public var amountInBaseCurrency: Decimal
+    public var recordedBaseCurrency: CurrencyCode?
     public var direction: TransactionDirection
     public var channel: PaymentChannel
     public var spendCategory: SpendCategory
@@ -115,6 +117,7 @@ public struct BankTransaction: Codable, Sendable, Identifiable, Equatable {
         amountNative: Decimal,
         currency: CurrencyCode,
         amountInBaseCurrency: Decimal,
+        recordedBaseCurrency: CurrencyCode? = nil,
         direction: TransactionDirection,
         channel: PaymentChannel,
         spendCategory: SpendCategory,
@@ -130,6 +133,7 @@ public struct BankTransaction: Codable, Sendable, Identifiable, Equatable {
         self.amountNative = amountNative
         self.currency = currency
         self.amountInBaseCurrency = amountInBaseCurrency
+        self.recordedBaseCurrency = recordedBaseCurrency
         self.direction = direction
         self.channel = channel
         self.spendCategory = spendCategory

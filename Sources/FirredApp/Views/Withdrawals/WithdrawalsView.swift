@@ -413,11 +413,9 @@ private struct WithdrawalEditorSheet: View {
             store.accounts.first(where: { $0.id == id })
         }
 
-        let baseAmount = store.converter.convert(
-            amount: amount,
-            from: currency,
-            to: store.profile.baseCurrency
-        )
+        let base = store.profile.baseCurrency
+        let baseAmount = existingRecord?.baseAmount(forEditedAmount: amount, currency: currency, base: base)
+            ?? store.converter.convert(amount: amount, from: currency, to: base)
 
         let record = WithdrawalRecord(
             id: existingRecord?.id ?? UUID(),
@@ -425,12 +423,15 @@ private struct WithdrawalEditorSheet: View {
             amountNative: amount,
             currency: currency,
             amountInBaseCurrency: baseAmount,
+            recordedBaseCurrency: base,
             sourceAccountId: matchedAccount?.id ?? existingRecord?.sourceAccountId ?? UUID(),
             sourceAccountName: resolvedAccountName,
             sourceJurisdiction: matchedAccount?.jurisdiction ?? existingRecord?.sourceJurisdiction ?? store.profile.homeCountry,
             expenseType: expenseType,
             category: category.trimmingCharacters(in: .whitespacesAndNewlines),
-            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
+            sourceKind: existingRecord?.sourceKind ?? .manual,
+            statementImportId: existingRecord?.statementImportId
         )
 
         if existingRecord == nil {
