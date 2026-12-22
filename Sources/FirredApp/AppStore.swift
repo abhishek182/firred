@@ -834,6 +834,7 @@ public final class AppStore {
         bankTransactions = snapshot.bankTransactions
         statementImports = snapshot.statementImports
         baseCurrency = snapshot.profile.baseCurrency
+        backfillRecordedBaseCurrency()
     }
 
     /// Tries to open the saved data again, for example after allowing Keychain access.
