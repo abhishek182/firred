@@ -22,7 +22,7 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
 
 - **FirredCore** (library, no UI, no third-party deps): models, calculations, parsers, quote services, Gemma prompt/JSON helpers. Everything testable lives here.
   - `Models/` value types (`UserProfile`, `Account`, `Holding`, `WithdrawalRecord`, `RealEstateAsset`, `FixedIncomeEntry`, `PortfolioSummary`, enums for currency, jurisdiction, liquidity tier, instrument category). `SampleData` is for previews and tests only.
-  - `Calculations/` `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `CurrencyConverter`, `TransferMatcher` (cross-account transfer pairing and cashflow roles), `MonthlyCashflowCalculator` (balance-delta spend).
+  - `Calculations/` `SWRCalculator`, `GuytonKlingerGuardrails`, `CashCushionRunway`, `NetWorthCalculator` (total, liquid, locked, bucket 1), `CurrencyConverter`, `TransferMatcher` (cross-account transfer pairing and cashflow roles), `MonthlyCashflowCalculator` (balance-delta spend).
   - `Services/Parsers/` broker statement parsers (Zerodha, INDmoney CSV/PDF, Schwab, Merrill CSV, CAMS CAS PDF, XLSX) behind `StatementParserRouter`.
   - `Services/AMFIQuoteService` AMFI NAV fetch/parse. `Services/AI/` extractor protocol.
   - `AI/` `GemmaContextBuilder` (prompt) and `GemmaStatementJSONParser` (model output to accounts).
@@ -41,7 +41,7 @@ SPM only, no Xcode project. If the build fails with `unable to resolve module de
 ## Conventions
 
 - Money is `Decimal`, never `Double`/`Float`. `Double` only for display percentages and chart values.
-- Aggregate metrics (net worth, CWR, runway) are computed in the profile's base currency (INR or USD) via `CurrencyConverter`.
+- Aggregate metrics (net worth, CWR, runway) are computed in the base currency via `CurrencyConverter`. Read past spend with `amount(in:converter:)`, which keeps the entry-time rate; new records must set `recordedBaseCurrency` to the profile's base.
 - Swift 6 strict concurrency: core types are `Sendable` value types; UI state is `@MainActor`.
 - New calculation, converter or parser logic goes in FirredCore with tests in `Tests/FirredCoreTests/`. `swift test` must pass.
 - Nothing financial leaves the device: no analytics, no aggregator APIs, no cloud inference. Network is limited to public quote/NAV/FX sources and model download.

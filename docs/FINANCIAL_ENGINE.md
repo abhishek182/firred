@@ -7,13 +7,21 @@ The domain rules Firred follows and the formulas the code uses today. Product pr
 - Built for decumulation over 40–60+ year horizons, not accumulation. The main risk is sequence of returns early in retirement.
 - Baseline SWR of 3.0–3.5% rather than the 4% rule, which assumes 30 years.
 - All money is `Decimal`. `Double` appears only in rates and percentages returned for display.
-- Every headline metric is in the profile's base currency (INR or USD).
+- Every headline metric is in one base currency: the profile's, or the one picked in the toolbar for display.
 
 ## Currencies and FX
 
 `CurrencyConverter` stores rates as "1 USD = X" and converts through USD: `amount / rate[source] * rate[target]`. Defaults are fixed: INR 83.50, EUR 0.92, GBP 0.78, SGD 1.34. Nothing updates them. An unknown currency is returned unconverted.
 
-`AppStore.totalNetWorthInBaseCurrency` uses the INR total when the base is INR and the USD total otherwise, so a EUR/GBP/SGD base would be reported in USD. Onboarding only offers INR or USD as base.
+Balances convert straight to the base currency at the current rate, for any `CurrencyCode`. Onboarding sets the base from the home country, so it can be EUR, GBP or SGD; the toolbar and Settings pickers still only switch between INR and USD.
+
+Past spending does not move with FX. `WithdrawalRecord` and `BankTransaction` (`BaseCurrencyRecorded`) store `amountInBaseCurrency` at the rate on the day they were entered or imported, plus `recordedBaseCurrency`, always the profile's base. `amount(in:converter:)` reads them:
+
+1. Target is the native currency: the native amount, exact.
+2. Target is the recorded base: the stored amount.
+3. Any other target: the stored amount converted at the current rate.
+
+Editing an entry keeps its original rate unless its currency changes. The rate is the one at entry, not on the transaction date, because there is no historical FX source yet. Records saved before `recordedBaseCurrency` existed are filled in on load with the built-in rates, the only ones they were ever converted with.
 
 ## Liquidity tiers
 
@@ -24,7 +32,7 @@ The domain rules Firred follows and the formulas the code uses today. Product pr
 | 2 | `.penaltyOrConditional` | FDs with premature penalty, pre-59½ 401(k)/IRA | No |
 | 3 | `.locked` | PPF, EPF, NPS Tier 1, real estate | No |
 
-Tier is set per account, not per holding. `Account.isLiquidForFIRE` exists but the metrics below use the tier, not this flag.
+Tier is set per account, not per holding. It sets the default of `Account.isLiquidForFIRE`, which the account editor can override, for example for a 401(k) after 59½ or cash set aside for something else. Liquid net worth, and everything built on it (CWR, safe limit, guardrails), follows the flag. The "usable within a few days" figure in Accounts follows the tier, since it is about settlement time.
 
 ## Metrics as implemented
 
@@ -32,24 +40,21 @@ All sums convert each account's `totalBalanceNative` from its native currency to
 
 | Metric | Formula | Code |
 | --- | --- | --- |
-| Net worth | Σ all accounts | `AppStore.totalNetWorthInBaseCurrency` |
-| Liquid net worth | Σ accounts in Tier 0–1 | `liquidNetWorthInBaseCurrency` |
-| Locked net worth | Σ accounts in Tier 2–3 | `lockedNetWorthInBaseCurrency` |
+| Net worth | Σ all accounts | `NetWorthCalculator.total` |
+| Liquid net worth | Σ accounts with `isLiquidForFIRE` | `NetWorthCalculator.liquid` |
+| Locked net worth | net worth − liquid net worth | `NetWorthCalculator.locked` |
 | Domestic / offshore | Holdings (or whole account if manual balance) whose jurisdiction equals home country; offshore = total − domestic | `domesticAssetsBase`, `offshoreAssetsBase` |
 | Annual baseline spend | `monthlyBaselineExpenseNative × 12` | `annualBaselineSpendingBase` |
-| CWR | annual baseline spend ÷ liquid net worth × 100 | `SWRCalculator.calculateCurrentWithdrawalRate` |
+| Annualized actual spend | trailing 12 months of spend; with fewer than 12 months recorded, average recorded month × 12; baseline spend when there is none | `SWRCalculator.calculateAnnualizedActualSpend` |
+| CWR | annualized actual spend ÷ liquid net worth × 100 | `SWRCalculator.calculateCurrentWithdrawalRate` |
 | Safe spending limit | liquid net worth × target SWR ÷ 100 | `SWRCalculator.calculateSafeSpendingLimit` |
-| Bucket 1 cash | Σ Tier 0 accounts | `bucket1CashBase` |
+| Bucket 1 cash | Σ Tier 0 accounts with `isLiquidForFIRE` | `NetWorthCalculator.bucket1Cash` |
 | Runway (months) | bucket 1 cash ÷ monthly baseline spend | `CashCushionRunway.calculateRunwayMonths` |
 | Runway adequate | runway ≥ `cashCushionTargetMonths` | `CashCushionRunway.isRunwayAdequate` |
-| YTD burn | Σ all logged withdrawals, converted at today's rate | `ytdBurnBase` |
+| YTD burn | Σ spend dated this calendar year up to today, at each entry's stored rate | `SWRCalculator.calculateYearToDateSpend` |
 | Remaining cushion | max(0, safe limit − YTD burn) | `remainingSafeCushionBase` |
 
-Notes on the current behaviour:
-
-- CWR uses the planned baseline spend from the profile, not actual withdrawals from the ledger.
-- YTD burn sums every withdrawal ever logged; it does not filter to the current year.
-- Withdrawals store `amountInBaseCurrency` at entry, but YTD burn re-converts `amountNative` at the current rate.
+`AppStore` exposes these as computed properties in the base currency.
 
 ## Guyton-Klinger guardrails
 
@@ -74,7 +79,7 @@ The profile also stores `capitalPreservationCutPercent` and `prosperityRaisePerc
 
 `FixedIncomeType` carries default rates (PPF 7.10%, EPF 8.25%, NPS 9.50%, SGB 2.50%, FD 7.00%, US T-bill 5.25%) and default tiers. No accrual or maturity logic uses them yet.
 
-Real estate is an account with category `.realEstate`, Tier 3 by default, whose balance is market value minus mortgage. It counts toward total and locked net worth but not liquid net worth.
+Real estate is an account with category `.realEstate`, Tier 3 by default, whose balance is market value minus mortgage. It counts toward total and locked net worth, not liquid net worth, unless the user turns on its liquid toggle.
 
 ## Transfer matching and monthly spend
 

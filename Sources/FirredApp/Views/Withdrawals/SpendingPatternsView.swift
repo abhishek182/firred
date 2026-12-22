@@ -39,7 +39,7 @@ public struct SpendingPatternsView: View {
         return grouped
             .map { (monthDate, records) in
                 let total = records.reduce(Decimal.zero) { sum, r in
-                    sum + store.converter.convert(amount: r.amountNative, from: r.currency, to: store.baseCurrency)
+                    sum + r.amount(in: store.baseCurrency, converter: store.converter)
                 }
                 return MonthlySpendPoint(
                     monthLabel: df.string(from: monthDate),
@@ -56,7 +56,7 @@ public struct SpendingPatternsView: View {
         let grouped = Dictionary(grouping: spendTx) { $0.spendCategory.displayName }
         return grouped
             .map { (cat, txs) in
-                let sum = txs.reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
+                let sum = txs.reduce(Decimal.zero) { $0 + $1.amount(in: store.baseCurrency, converter: store.converter) }
                 return CategorySpendPoint(category: cat, amount: NSDecimalNumber(decimal: sum).doubleValue)
             }
             .sorted { $0.amount > $1.amount }
@@ -67,7 +67,7 @@ public struct SpendingPatternsView: View {
         let grouped = Dictionary(grouping: spendTx) { $0.channel.displayName }
         return grouped
             .map { (ch, txs) in
-                let sum = txs.reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
+                let sum = txs.reduce(Decimal.zero) { $0 + $1.amount(in: store.baseCurrency, converter: store.converter) }
                 return ChannelSpendPoint(channel: ch, amount: NSDecimalNumber(decimal: sum).doubleValue, count: txs.count)
             }
             .sorted { $0.amount > $1.amount }
@@ -78,7 +78,7 @@ public struct SpendingPatternsView: View {
         let grouped = Dictionary(grouping: spendTx) { $0.merchantOrCounterparty }
         return grouped
             .map { (name, txs) in
-                (name: name, total: txs.reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }, count: txs.count)
+                (name: name, total: txs.reduce(Decimal.zero) { $0 + $1.amount(in: store.baseCurrency, converter: store.converter) }, count: txs.count)
             }
             .sorted { $0.total > $1.total }
             .prefix(6)

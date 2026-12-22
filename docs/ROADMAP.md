@@ -21,11 +21,10 @@ Ordered roughly by how much they affect the numbers the user sees.
 
 ### 1. Correctness of existing metrics
 
-- YTD burn sums all withdrawals ever logged; filter to the current calendar year.
-- YTD burn re-converts at today's FX instead of using the stored `amountInBaseCurrency`.
-- Base currencies other than INR fall back to the USD total in `totalNetWorthInBaseCurrency`.
-- CWR is planned spend over liquid assets; decide whether to also show actual trailing-12-month withdrawals.
-- `Account.isLiquidForFIRE` is ignored by the metrics; either use it or remove it.
+Done: YTD burn covers the current calendar year at entry-time FX, net worth works in any base currency, and `Account.isLiquidForFIRE` drives liquid net worth and cash runway. See [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md#metrics-as-implemented).
+
+- The toolbar and Settings currency pickers only offer INR and USD, so a EUR, GBP or SGD base can't be picked there once the user has switched away.
+- Past spend uses the rate at entry; use the transaction date's rate once there is a historical FX source.
 
 ### 2. Persistence
 

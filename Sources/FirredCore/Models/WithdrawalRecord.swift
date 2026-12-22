@@ -27,12 +27,14 @@ public enum WithdrawalSourceKind: String, Codable, Sendable, CaseIterable {
 }
 
 /// A logged withdrawal or decumulation event from a specific account.
-public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
+public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable, BaseCurrencyRecorded {
     public var id: UUID
     public var date: Date
     public var amountNative: Decimal
     public var currency: CurrencyCode
+    /// Value at entry in `recordedBaseCurrency`. Read it through `amount(in:converter:)`.
     public var amountInBaseCurrency: Decimal
+    public var recordedBaseCurrency: CurrencyCode?
     public var sourceAccountId: UUID
     public var sourceAccountName: String
     public var sourceJurisdiction: CountryJurisdiction
@@ -48,6 +50,7 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
         amountNative: Decimal,
         currency: CurrencyCode,
         amountInBaseCurrency: Decimal,
+        recordedBaseCurrency: CurrencyCode? = nil,
         sourceAccountId: UUID,
         sourceAccountName: String,
         sourceJurisdiction: CountryJurisdiction,
@@ -62,6 +65,7 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
         self.amountNative = amountNative
         self.currency = currency
         self.amountInBaseCurrency = amountInBaseCurrency
+        self.recordedBaseCurrency = recordedBaseCurrency
         self.sourceAccountId = sourceAccountId
         self.sourceAccountName = sourceAccountName
         self.sourceJurisdiction = sourceJurisdiction
@@ -79,6 +83,7 @@ public struct WithdrawalRecord: Codable, Sendable, Identifiable, Equatable {
         self.amountNative = try container.decode(Decimal.self, forKey: .amountNative)
         self.currency = try container.decode(CurrencyCode.self, forKey: .currency)
         self.amountInBaseCurrency = try container.decode(Decimal.self, forKey: .amountInBaseCurrency)
+        self.recordedBaseCurrency = try container.decodeIfPresent(CurrencyCode.self, forKey: .recordedBaseCurrency)
         self.sourceAccountId = try container.decode(UUID.self, forKey: .sourceAccountId)
         self.sourceAccountName = try container.decode(String.self, forKey: .sourceAccountName)
         self.sourceJurisdiction = try container.decode(CountryJurisdiction.self, forKey: .sourceJurisdiction)

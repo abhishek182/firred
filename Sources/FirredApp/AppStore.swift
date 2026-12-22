@@ -28,6 +28,7 @@ public final class AppStore {
     public var lastQuoteRefreshDate: Date = Date()
 
     // MARK: - Services & Calculators
+    private let netWorthCalculator = NetWorthCalculator()
     private let swrCalculator = SWRCalculator()
     private let guardrailCalculator = GuytonKlingerGuardrails()
     private let runwayCalculator = CashCushionRunway()
@@ -122,6 +123,7 @@ public final class AppStore {
            let savedTheme = AppTheme(rawValue: savedThemeRaw) {
             self.appTheme = savedTheme
         }
+        backfillRecordedBaseCurrency()
         repairTwoDigitYearDates()
         applyAppearance()
         Self.removeStagedStatements()
@@ -133,49 +135,19 @@ public final class AppStore {
 
     // MARK: - Core Net Worth Calculations
 
-    /// Total portfolio net worth converted to Indian Rupees (₹).
-    public var totalNetWorthINR: Decimal {
-        accounts.reduce(Decimal.zero) { sum, account in
-            let nativeVal = account.totalBalanceNative
-            let inrVal = converter.convert(amount: nativeVal, from: account.nativeCurrency, to: .inr)
-            return sum + inrVal
-        }
-    }
-
-    /// Total portfolio net worth converted to US Dollars ($).
-    public var totalNetWorthUSD: Decimal {
-        accounts.reduce(Decimal.zero) { sum, account in
-            let nativeVal = account.totalBalanceNative
-            let usdVal = converter.convert(amount: nativeVal, from: account.nativeCurrency, to: .usd)
-            return sum + usdVal
-        }
-    }
-
     /// Total portfolio net worth in the currently active base currency.
     public var totalNetWorthInBaseCurrency: Decimal {
-        baseCurrency == .inr ? totalNetWorthINR : totalNetWorthUSD
+        netWorthCalculator.total(accounts, in: baseCurrency, converter: converter)
     }
 
-    /// Liquid FIRE assets (Tiers 0 & 1: Instant Cash, Liquid Funds, Brokerage Stocks/ETFs).
+    /// Assets counted toward FIRE withdrawals (`Account.isLiquidForFIRE`, Tiers 0 & 1 unless overridden).
     public var liquidNetWorthInBaseCurrency: Decimal {
-        accounts
-            .filter { $0.liquidityTier.isImmediatelyRealizable }
-            .reduce(Decimal.zero) { sum, account in
-                let nativeVal = account.totalBalanceNative
-                let baseVal = converter.convert(amount: nativeVal, from: account.nativeCurrency, to: baseCurrency)
-                return sum + baseVal
-            }
+        netWorthCalculator.liquid(accounts, in: baseCurrency, converter: converter)
     }
 
-    /// Locked Sovereign & Pension assets (Tiers 2 & 3: PPF, NPS Tier 1, Locked FDs).
+    /// Assets not counted toward FIRE withdrawals (Tiers 2 & 3 unless overridden).
     public var lockedNetWorthInBaseCurrency: Decimal {
-        accounts
-            .filter { !$0.liquidityTier.isImmediatelyRealizable }
-            .reduce(Decimal.zero) { sum, account in
-                let nativeVal = account.totalBalanceNative
-                let baseVal = converter.convert(amount: nativeVal, from: account.nativeCurrency, to: baseCurrency)
-                return sum + baseVal
-            }
+        netWorthCalculator.locked(accounts, in: baseCurrency, converter: converter)
     }
 
     /// Percentage of total portfolio that is immediately liquid for early retirement decumulation.
@@ -304,7 +276,7 @@ public final class AppStore {
         return spendWithdrawals
             .filter { cal.dateComponents([.year, .month], from: $0.date) == comps }
             .reduce(Decimal.zero) { sum, record in
-                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+                sum + record.amount(in: baseCurrency, converter: converter)
             }
     }
 
@@ -353,15 +325,9 @@ public final class AppStore {
 
     // MARK: - Cash Cushion Runway & SRR Defense
 
-    /// Total Tier 0 instant cash and liquid buffer reserves in base currency.
+    /// Tier 0 instant cash and liquid buffer reserves in base currency, minus accounts excluded from FIRE.
     public var bucket1CashBase: Decimal {
-        accounts
-            .filter { $0.liquidityTier == .instant }
-            .reduce(Decimal.zero) { sum, account in
-                let nativeVal = account.totalBalanceNative
-                let baseVal = converter.convert(amount: nativeVal, from: account.nativeCurrency, to: baseCurrency)
-                return sum + baseVal
-            }
+        netWorthCalculator.bucket1Cash(accounts, in: baseCurrency, converter: converter)
     }
 
     /// Runway in months provided strictly by Bucket 1 cash reserves against essential living expenses.
@@ -582,12 +548,14 @@ public final class AppStore {
         }
 
         let importId = UUID()
+        // Records are fixed in the profile's base, not the currency currently on display.
+        let recordBase = profile.baseCurrency
         var totalSpendBase = Decimal.zero
         var totalExcludedBase = Decimal.zero
         var totalInflowsBase = Decimal.zero
 
         let persistedTransactions: [BankTransaction] = extractedTransactions.map { tx in
-            let baseAmount = converter.convert(amount: tx.amountNative, from: account.nativeCurrency, to: baseCurrency)
+            let baseAmount = converter.convert(amount: tx.amountNative, from: account.nativeCurrency, to: recordBase)
             if tx.direction == .credit {
                 totalInflowsBase += baseAmount
             } else if tx.isExcludedFromSpend {
@@ -604,6 +572,7 @@ public final class AppStore {
                 amountNative: tx.amountNative,
                 currency: account.nativeCurrency,
                 amountInBaseCurrency: baseAmount,
+                recordedBaseCurrency: recordBase,
                 direction: tx.direction,
                 channel: tx.channel,
                 spendCategory: tx.spendCategory,
@@ -635,6 +604,18 @@ public final class AppStore {
         reconcileCashflow()
         profile.lastMonthlyCheckInDate = Date()
         persist()
+    }
+
+    /// Fixes the base value of records saved before their base currency was tracked. In memory only:
+    /// the next `persist()` saves it, and until then every launch computes the same values.
+    private func backfillRecordedBaseCurrency() {
+        let builtInRates = CurrencyConverter()
+        for i in withdrawals.indices {
+            withdrawals[i].backfillRecordedBase(profile.baseCurrency, converter: builtInRates)
+        }
+        for i in bankTransactions.indices {
+            bankTransactions[i].backfillRecordedBase(profile.baseCurrency, converter: builtInRates)
+        }
     }
 
     /// Earlier statement imports could save "dd-MM-yy" dates as year 26 AD; move those into 2000s and persist.
@@ -699,7 +680,8 @@ public final class AppStore {
                 date: tx.date,
                 amountNative: tx.amountNative,
                 currency: tx.currency,
-                amountInBaseCurrency: converter.convert(amount: tx.amountNative, from: tx.currency, to: baseCurrency),
+                amountInBaseCurrency: tx.amount(in: profile.baseCurrency, converter: converter),
+                recordedBaseCurrency: profile.baseCurrency,
                 sourceAccountId: tx.accountId,
                 sourceAccountName: tx.accountName,
                 sourceJurisdiction: accountsById[tx.accountId]?.jurisdiction ?? profile.homeCountry,
@@ -724,8 +706,8 @@ public final class AppStore {
         }
         if let i = statementImports.firstIndex(where: { $0.id == importId }) {
             let rows = bankTransactions.filter { $0.statementImportId == importId && $0.direction == .debit }
-            statementImports[i].totalSpendBase = rows.filter { !$0.isExcludedFromSpend }.reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
-            statementImports[i].totalExcludedTransfersBase = rows.filter(\.isExcludedFromSpend).reduce(Decimal.zero) { $0 + $1.amountInBaseCurrency }
+            statementImports[i].totalSpendBase = rows.filter { !$0.isExcludedFromSpend }.reduce(Decimal.zero) { $0 + $1.amount(in: profile.baseCurrency, converter: converter) }
+            statementImports[i].totalExcludedTransfersBase = rows.filter(\.isExcludedFromSpend).reduce(Decimal.zero) { $0 + $1.amount(in: profile.baseCurrency, converter: converter) }
         }
         let grouped = Dictionary(grouping: spendDebits) { $0.spendCategory.expenseType }
         let monthFormatter = DateFormatter()
@@ -745,7 +727,8 @@ public final class AppStore {
                 date: importRecord.statementMonth,
                 amountNative: sumNative,
                 currency: importRecord.currency,
-                amountInBaseCurrency: converter.convert(amount: sumNative, from: importRecord.currency, to: baseCurrency),
+                amountInBaseCurrency: txs.reduce(Decimal.zero) { $0 + $1.amount(in: profile.baseCurrency, converter: converter) },
+                recordedBaseCurrency: profile.baseCurrency,
                 sourceAccountId: importRecord.accountId,
                 sourceAccountName: importRecord.accountName,
                 sourceJurisdiction: account?.jurisdiction ?? profile.homeCountry,

@@ -21,7 +21,7 @@ Sources/
 │   ├── Models/          UserProfile, Account, Holding, WithdrawalRecord, RealEstateAsset,
 │   │                    FixedIncomeEntry, PortfolioSummary, CurrencyCode, CountryJurisdiction,
 │   │                    LiquidityTier, InstrumentCategory, SampleData
-│   ├── Calculations/    SWRCalculator, GuytonKlingerGuardrails, CashCushionRunway, CurrencyConverter,
+│   ├── Calculations/    SWRCalculator, GuytonKlingerGuardrails, CashCushionRunway, NetWorthCalculator, CurrencyConverter,
 │   │                    TransferMatcher, MonthlyCashflowCalculator
 │   ├── Services/
 │   │   ├── Parsers/     StatementParserRouter, StatementModels, XLSXParser, CAMSCASPDFParser,
@@ -49,7 +49,7 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 - **`Account`**: name, institution, jurisdiction, native currency, `primaryCategory`, `liquidityTier`, `isLiquidForFIRE`, `holdings`, optional `manualBalanceNative`, optional `realEstateDetails`. `totalBalanceNative` is the manual balance if set, else the sum of holdings. Real estate accounts store net equity as the manual balance.
 - **`Holding`**: symbol, name, jurisdiction, currency, category, quantity, average cost, current price, `lastPriceUpdate`; derives market value, cost basis, unrealized gain.
 - **`RealEstateAsset` / `RealEstateDetails`**: property type, location, market value, mortgage, optional purchase price and rent; derives net equity, LTV, gross yield. Stored on an `Account` with category `.realEstate`.
-- **`WithdrawalRecord`**: date, native amount and currency, base-currency amount, source account (id, name, jurisdiction), `ExpenseType` (essential, discretionary, one-off capital), category, notes.
+- **`WithdrawalRecord`**: date, native amount and currency, base-currency amount fixed at entry with its `recordedBaseCurrency`, source account (id, name, jurisdiction), `ExpenseType` (essential, discretionary, one-off capital), category, notes.
 - **`FixedIncomeEntry`**: PPF, EPF, NPS T1/T2, SGB, FD, US T-bill with default tier, category and rate. Used by models and tests; no screen creates them yet.
 - Enums: `CurrencyCode` (INR, USD, EUR, GBP, SGD), `CountryJurisdiction` (US, IN, UK, EU, SG, Global), `LiquidityTier` (0–3), `InstrumentCategory` (US, India, global and other categories).
 
@@ -58,7 +58,7 @@ All models are `Codable`, `Sendable` value types. Money is `Decimal`; rates and 
 `@Observable @MainActor final class AppStore`, injected with `.environment(store)` from `FirredApp`. It is the only owner of app state.
 
 - **State**: `profile`, `accounts`, `withdrawals`, `converter`, `baseCurrency`, `selectedTab`, privacy mask, copilot drawer flag, theme, quote refresh flags.
-- **Derived metrics** (computed properties, recalculated on read): net worth in INR, USD and base currency; liquid vs locked net worth; domestic vs offshore split; per-tier balances; monthly and annual baseline spending; CWR; safe spending limit; bucket 1 cash; runway months; YTD burn; remaining cushion; guardrail status; allocation slices. Formulas are in [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md).
+- **Derived metrics** (computed properties, recalculated on read): net worth in base currency; liquid vs locked net worth; domestic vs offshore split; per-tier balances; monthly and annual baseline spending; CWR; safe spending limit; bucket 1 cash; runway months; YTD burn; remaining cushion; guardrail status; allocation slices. Formulas are in [FINANCIAL_ENGINE.md](FINANCIAL_ENGINE.md).
 - **Mutations**: `completeOnboarding`, `add/update/deleteAccount`, `add/update/deleteHolding`, `add/update/deleteWithdrawal`, `updateProfile`, `setBaseCurrency`, `togglePrivacy`, `cycleTheme`, `resetAllData`. Each data mutation calls `persist()`.
 - **Persistence**: `persist()` saves a `FirredSnapshot` through `EncryptedDataStore`; `init()` loads it. If there is no data or onboarding is incomplete it starts empty. If data exists but can't be opened, `storageProblem` is set, `DataRecoveryView` replaces the main window and nothing is saved. Failed saves show an alert. The theme and an onboarding flag go to `UserDefaults`. See [Persistence](#persistence).
 - **Quotes**: `refreshQuotes()` only waits one second and updates `lastQuoteRefreshDate`. Holding prices change only through import or manual edit.
