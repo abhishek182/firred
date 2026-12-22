@@ -27,7 +27,7 @@ public struct SWRCalculator: Sendable {
         return totalLiquidNetWorth * fraction
     }
 
-    /// Sums withdrawals in the trailing 12 months ending at `asOf`, converted to `baseCurrency`.
+    /// Sums withdrawals in the trailing 12 months ending at `asOf`, in `baseCurrency` at each record's entry-time rate.
     public func calculateTrailing12MonthSpend(
         withdrawals: [WithdrawalRecord],
         asOf: Date = Date(),
@@ -41,11 +41,11 @@ public struct SWRCalculator: Sendable {
         return withdrawals
             .filter { $0.date >= oneYearAgo && $0.date <= asOf }
             .reduce(Decimal.zero) { sum, record in
-                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+                sum + record.amount(in: baseCurrency, converter: converter)
             }
     }
 
-    /// Sums withdrawals within the calendar year of `asOf`, converted to `baseCurrency`.
+    /// Sums withdrawals within the calendar year of `asOf`, in `baseCurrency` at each record's entry-time rate.
     public func calculateYearToDateSpend(
         withdrawals: [WithdrawalRecord],
         asOf: Date = Date(),
@@ -57,7 +57,7 @@ public struct SWRCalculator: Sendable {
         return withdrawals
             .filter { calendar.component(.year, from: $0.date) == targetYear && $0.date <= asOf }
             .reduce(Decimal.zero) { sum, record in
-                sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+                sum + record.amount(in: baseCurrency, converter: converter)
             }
     }
 
@@ -80,7 +80,7 @@ public struct SWRCalculator: Sendable {
         }
 
         let ttmTotal = recent.reduce(Decimal.zero) { sum, record in
-            sum + converter.convert(amount: record.amountNative, from: record.currency, to: baseCurrency)
+            sum + record.amount(in: baseCurrency, converter: converter)
         }
 
         let distinctMonths = Set(recent.map {
